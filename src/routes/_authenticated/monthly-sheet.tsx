@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Fragment } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -174,10 +175,10 @@ function MonthlySheet() {
                   </tr>
                   <tr className="bg-primary/5">
                     {days.map((d) => (
-                      <>
-                        <th key={`m${d}`}>M</th>
-                        <th key={`e${d}`}>E</th>
-                      </>
+                      <Fragment key={d}>
+                        <th>M</th>
+                        <th>E</th>
+                      </Fragment>
                     ))}
                   </tr>
                 </thead>
@@ -188,10 +189,10 @@ function MonthlySheet() {
                       <tr key={c.id}>
                         <td className="text-left font-semibold">{c.name}</td>
                         {days.map((d) => (
-                          <>
-                            <td key={`m${d}`}>{fmt(grid[c.id]?.[d]?.m ?? 0)}</td>
-                            <td key={`e${d}`}>{fmt(grid[c.id]?.[d]?.e ?? 0)}</td>
-                          </>
+                          <Fragment key={d}>
+                            <td>{fmt(grid[c.id]?.[d]?.m ?? 0)}</td>
+                            <td>{fmt(grid[c.id]?.[d]?.e ?? 0)}</td>
+                          </Fragment>
                         ))}
                         <td className="font-semibold">{t.m.toFixed(1)}</td>
                         <td className="font-semibold">{t.e.toFixed(1)}</td>
@@ -204,10 +205,10 @@ function MonthlySheet() {
                     {days.map((d) => {
                       const t = dayTotals(d);
                       return (
-                        <>
-                          <td key={`tm${d}`}>{fmt(t.m)}</td>
-                          <td key={`te${d}`}>{fmt(t.e)}</td>
-                        </>
+                        <Fragment key={d}>
+                          <td>{fmt(t.m)}</td>
+                          <td>{fmt(t.e)}</td>
+                        </Fragment>
                       );
                     })}
                     <td>{totalMorning.toFixed(1)}</td>
