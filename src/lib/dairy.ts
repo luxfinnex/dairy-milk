@@ -35,13 +35,14 @@ export async function joinRecords(records: MilkRecord[]): Promise<MilkRecordRow[
   const userIds = [...new Set(records.map((r) => r.entered_by))];
   const [{ data: cows }, { data: profiles }] = await Promise.all([
     cowIds.length ? supabase.from("cows").select("id,name").in("id", cowIds) : Promise.resolve({ data: [] as any[] }),
-    userIds.length ? supabase.from("profiles").select("id,full_name,email").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
+    userIds.length ? supabase.rpc("get_profile_names", { _ids: userIds }) : Promise.resolve({ data: [] as any[] }),
   ]);
   const cowMap = new Map((cows ?? []).map((c: any) => [c.id, c.name]));
-  const userMap = new Map((profiles ?? []).map((p: any) => [p.id, p.full_name || p.email || "Unknown"]));
+  const userMap = new Map((profiles ?? []).map((p: any) => [p.id, p.full_name || "Unknown"]));
   return records.map((r) => ({
     ...r,
     cow_name: cowMap.get(r.cow_id) ?? "—",
     entered_by_name: userMap.get(r.entered_by) ?? "—",
   }));
 }
+
