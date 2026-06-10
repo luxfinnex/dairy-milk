@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } fro
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Beef, LogOut, Menu } from "lucide-react";
+import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Beef, LogOut, Menu, CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +27,7 @@ function AuthedLayout() {
     { to: "/record", label: "Record Milk", icon: ClipboardEdit },
     { to: "/records", label: "All Records", icon: ListChecks },
     { to: "/reports", label: "Reports", icon: BarChart3 },
+    { to: "/monthly-sheet", label: "Monthly Sheet", icon: CalendarDays },
   ] as const;
   const adminNav = [
     { to: "/admin/cows", label: "Cows", icon: Beef },
