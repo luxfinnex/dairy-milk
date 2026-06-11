@@ -15,8 +15,9 @@ export const Route = createFileRoute("/_authenticated/monthly-sheet")({
 });
 
 const FARM_NAME = "FAMILY DAIRY";
-const GREEN: [number, number, number] = [21, 128, 61]; // #15803d
+const GREEN: [number, number, number] = [21, 128, 61];
 const DARK_GREEN: [number, number, number] = [20, 83, 45];
+const LIGHT_GREEN: [number, number, number] = [220, 252, 231];
 
 function MonthlySheet() {
   const [month, setMonth] = useState(format(new Date(), "yyyy-MM"));
@@ -72,8 +73,6 @@ function MonthlySheet() {
     return { m, e, total: m + e };
   };
   const monthlyGrandTotal = cows.reduce((s, c) => s + cowMonthlyTotal(c.id), 0);
-  const monthlyMorningTotal = days.reduce((s, d) => s + dayTotals(d).m, 0);
-  const monthlyEveningTotal = days.reduce((s, d) => s + dayTotals(d).e, 0);
   const generated = format(new Date(), "yyyy-MM-dd HH:mm");
 
   function downloadPDF() {
@@ -92,12 +91,11 @@ function MonthlySheet() {
     doc.text(`Month: ${monthLabel}`, 8, 20);
     doc.text(`Generated: ${generated}`, pageW - 8, 20, { align: "right" });
 
-    // header rows
     const head1: any[] = [{ content: "Cow", rowSpan: 2, styles: { valign: "middle", halign: "left" } }];
     days.forEach((d) =>
       head1.push({ content: `Day ${d}`, colSpan: 2, styles: { halign: "center" } }),
     );
-    head1.push({ content: "Monthly\nGrand Total", rowSpan: 2, styles: { valign: "middle", fillColor: DARK_GREEN, textColor: 255 } });
+    head1.push({ content: "Monthly\nTotal", rowSpan: 2, styles: { valign: "middle", fillColor: DARK_GREEN, textColor: 255 } });
 
     const head2: any[] = [];
     days.forEach(() => {
@@ -105,7 +103,6 @@ function MonthlySheet() {
       head2.push({ content: "E", styles: { textColor: [0, 0, 0], fontStyle: "bold" } });
     });
 
-    // body
     const body: any[] = cows.map((c) => {
       const row: any[] = [{ content: c.name, styles: { fontStyle: "bold", halign: "left" } }];
       for (const d of days) {
@@ -120,18 +117,34 @@ function MonthlySheet() {
       return row;
     });
 
-    // Daily total row (M and E only)
-    const totalRow: any[] = [{ content: "DAILY TOTAL", styles: { fontStyle: "bold", halign: "left", fillColor: [220, 252, 231] } }];
+    // DAILY TOTALS row (M & E per day)
+    const totalRow: any[] = [{ content: "DAILY TOTALS", styles: { fontStyle: "bold", halign: "left", fillColor: LIGHT_GREEN } }];
     for (const d of days) {
       const t = dayTotals(d);
-      totalRow.push({ content: fmt(t.m), styles: { textColor: GREEN, fontStyle: "bold", fillColor: [220, 252, 231] } });
-      totalRow.push({ content: fmt(t.e), styles: { textColor: [0, 0, 0], fontStyle: "bold", fillColor: [220, 252, 231] } });
+      totalRow.push({ content: fmt(t.m), styles: { textColor: GREEN, fontStyle: "bold", fillColor: LIGHT_GREEN } });
+      totalRow.push({ content: fmt(t.e), styles: { textColor: [0, 0, 0], fontStyle: "bold", fillColor: LIGHT_GREEN } });
     }
     totalRow.push({
       content: monthlyGrandTotal.toFixed(1),
       styles: { fillColor: DARK_GREEN, textColor: 255, fontStyle: "bold" },
     });
     body.push(totalRow);
+
+    // DAILY GRAND TOTALS row (single value spanning both M & E columns per day)
+    const grandRow: any[] = [{ content: "DAILY GRAND TOTAL", styles: { fontStyle: "bold", halign: "left", fillColor: LIGHT_GREEN } }];
+    for (const d of days) {
+      const t = dayTotals(d);
+      grandRow.push({
+        content: t.total > 0 ? t.total.toFixed(1) : "",
+        colSpan: 2,
+        styles: { fontStyle: "bold", fillColor: LIGHT_GREEN, halign: "center" },
+      });
+    }
+    grandRow.push({
+      content: monthlyGrandTotal.toFixed(1),
+      styles: { fillColor: DARK_GREEN, textColor: 255, fontStyle: "bold" },
+    });
+    body.push(grandRow);
 
     autoTable(doc, {
       head: [head1, head2],
@@ -154,40 +167,6 @@ function MonthlySheet() {
     doc.setTextColor(0, 0, 0);
     doc.text(`Total Cows: ${cows.length}`, 8, finalY + 5);
     doc.text(`Monthly Grand Total: ${monthlyGrandTotal.toFixed(1)} L`, 8, finalY + 10);
-
-    // Daily production summary table
-    const summaryHead: any[] = [
-      { content: "Day", styles: { halign: "center" } },
-      { content: "Morning Total", styles: { halign: "center", textColor: GREEN } },
-      { content: "Evening Total", styles: { halign: "center" } },
-      { content: "Daily Total", styles: { halign: "center", fontStyle: "bold" } },
-    ];
-    const summaryBody: any[] = days.map((d) => {
-      const t = dayTotals(d);
-      return [
-        { content: `Day ${d}`, styles: { halign: "center" } },
-        { content: fmt(t.m), styles: { halign: "center", textColor: GREEN } },
-        { content: fmt(t.e), styles: { halign: "center" } },
-        { content: t.total > 0 ? t.total.toFixed(1) : "", styles: { halign: "center", fontStyle: "bold" } },
-      ];
-    });
-    summaryBody.push([
-      { content: "MONTHLY TOTAL", styles: { halign: "center", fontStyle: "bold", fillColor: [220, 252, 231] } },
-      { content: fmt(monthlyMorningTotal), styles: { halign: "center", textColor: GREEN, fontStyle: "bold", fillColor: [220, 252, 231] } },
-      { content: fmt(monthlyEveningTotal), styles: { halign: "center", fontStyle: "bold", fillColor: [220, 252, 231] } },
-      { content: monthlyGrandTotal.toFixed(1), styles: { halign: "center", fontStyle: "bold", fillColor: [220, 252, 231] } },
-    ]);
-
-    autoTable(doc, {
-      head: [summaryHead],
-      body: summaryBody,
-      startY: finalY + 14,
-      theme: "grid",
-      styles: { fontSize: 8, cellPadding: 1, lineColor: [0, 0, 0], lineWidth: 0.1, halign: "center", valign: "middle" },
-      headStyles: { fillColor: [240, 253, 244], textColor: [20, 83, 45], fontSize: 8, halign: "center", lineColor: [0, 0, 0], lineWidth: 0.1 },
-      margin: { left: 4, right: 4 },
-      tableWidth: "auto",
-    });
 
     doc.save(`milk-sheet-${month}.pdf`);
   }
@@ -233,7 +212,7 @@ function MonthlySheet() {
                   <tr style={{ backgroundColor: "#f0fdf4" }}>
                     <th rowSpan={2} className="text-left!">Cow</th>
                     {days.map((d) => (<th key={d} colSpan={2}>Day {d}</th>))}
-                    <th rowSpan={2} style={{ backgroundColor: "#14532d", color: "white" }}>Monthly<br />Grand Total</th>
+                    <th rowSpan={2} style={{ backgroundColor: "#14532d", color: "white" }}>Monthly<br />Total</th>
                   </tr>
                   <tr style={{ backgroundColor: "#f0fdf4" }}>
                     {days.map((d) => (
@@ -264,7 +243,7 @@ function MonthlySheet() {
                     );
                   })}
                   <tr style={{ backgroundColor: "#dcfce7" }} className="font-bold">
-                    <td className="text-left">DAILY TOTAL</td>
+                    <td className="text-left">DAILY TOTALS</td>
                     {days.map((d) => {
                       const t = dayTotals(d);
                       return (
@@ -272,6 +251,16 @@ function MonthlySheet() {
                           <td style={{ color: "#15803d" }}>{fmt(t.m)}</td>
                           <td style={{ color: "#000" }}>{fmt(t.e)}</td>
                         </Fragment>
+                      );
+                    })}
+                    <td style={{ backgroundColor: "#14532d", color: "white" }}>{monthlyGrandTotal.toFixed(1)}</td>
+                  </tr>
+                  <tr style={{ backgroundColor: "#dcfce7" }} className="font-bold">
+                    <td className="text-left">DAILY GRAND TOTAL</td>
+                    {days.map((d) => {
+                      const t = dayTotals(d);
+                      return (
+                        <td key={d} colSpan={2}>{t.total > 0 ? t.total.toFixed(1) : ""}</td>
                       );
                     })}
                     <td style={{ backgroundColor: "#14532d", color: "white" }}>{monthlyGrandTotal.toFixed(1)}</td>
@@ -285,41 +274,6 @@ function MonthlySheet() {
               <div className="text-xs grid grid-cols-2 gap-2 max-w-md">
                 <div><strong>Total Cows:</strong> {cows.length}</div>
                 <div><strong>Monthly Grand Total:</strong> {monthlyGrandTotal.toFixed(1)} L</div>
-              </div>
-            </div>
-
-            <div className="mt-4 px-1">
-              <div className="font-bold text-sm mb-1" style={{ color: "#14532d" }}>Daily Production Summary</div>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-[9px] [&_th]:border [&_td]:border [&_th]:border-black [&_td]:border-black [&_th]:px-1 [&_td]:px-1 [&_th]:py-0.5 [&_td]:py-0.5 [&_th]:text-center [&_td]:text-center">
-                  <thead>
-                    <tr style={{ backgroundColor: "#f0fdf4" }}>
-                      <th>Day</th>
-                      <th style={{ color: "#15803d" }}>Morning Total</th>
-                      <th>Evening Total</th>
-                      <th>Daily Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {days.map((d) => {
-                      const t = dayTotals(d);
-                      return (
-                        <tr key={d} style={d % 2 === 0 ? { backgroundColor: "#f9fafb" } : undefined}>
-                          <td>Day {d}</td>
-                          <td style={{ color: "#15803d" }}>{fmt(t.m)}</td>
-                          <td>{fmt(t.e)}</td>
-                          <td className="font-bold">{t.total > 0 ? t.total.toFixed(1) : ""}</td>
-                        </tr>
-                      );
-                    })}
-                    <tr style={{ backgroundColor: "#dcfce7" }} className="font-bold">
-                      <td>MONTHLY TOTAL</td>
-                      <td style={{ color: "#15803d" }}>{fmt(monthlyMorningTotal)}</td>
-                      <td>{fmt(monthlyEveningTotal)}</td>
-                      <td>{monthlyGrandTotal.toFixed(1)}</td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
             </div>
           </div>
