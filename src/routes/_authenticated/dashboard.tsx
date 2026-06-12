@@ -66,19 +66,48 @@ function Dashboard() {
     litres: Number(records.filter((r) => r.cow_id === c.id && r.record_date >= monthStart).reduce((s, r) => s + Number(r.total_milk), 0).toFixed(2)),
   }));
 
+  // Sales / family / stock
+  const totalProduced = records.reduce((s, r) => s + Number(r.total_milk), 0);
+  const totalSold = sales.reduce((s, x) => s + Number(x.litres), 0);
+  const totalRevenue = sales.reduce((s, x) => s + Number(x.total_amount ?? Number(x.litres) * Number(x.price_per_litre)), 0);
+  const totalFamily = family.reduce((s, x) => s + Number(x.litres), 0);
+  const remaining = totalProduced - totalSold - totalFamily;
+  const soldMonth = sales.filter((x) => x.sale_date >= monthStart).reduce((s, x) => s + Number(x.litres), 0);
+  const revenueMonth = sales.filter((x) => x.sale_date >= monthStart).reduce((s, x) => s + Number(x.total_amount ?? Number(x.litres) * Number(x.price_per_litre)), 0);
+  const familyMonth = family.filter((x) => x.consumption_date >= monthStart).reduce((s, x) => s + Number(x.litres), 0);
+
+  const custMap = new Map(customers.map((c) => [c.id, c.name]));
+  const byCust = new Map<string, { litres: number; revenue: number }>();
+  sales.filter((x) => x.sale_date >= monthStart).forEach((x) => {
+    const name = custMap.get(x.customer_id) ?? "—";
+    const cur = byCust.get(name) ?? { litres: 0, revenue: 0 };
+    cur.litres += Number(x.litres);
+    cur.revenue += Number(x.total_amount ?? Number(x.litres) * Number(x.price_per_litre));
+    byCust.set(name, cur);
+  });
+  const topCustomers = [...byCust.entries()].sort((a, b) => b[1].litres - a[1].litres).slice(0, 5);
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">Overview of milk production across the farm.</p>
+        <p className="text-muted-foreground">Integrated farm overview · Price: {price.toFixed(2)} / L</p>
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Milk} label="Today" value={`${totalToday.toFixed(1)} L`} accent />
         <StatCard icon={Calendar} label="This week" value={`${totalWeek.toFixed(1)} L`} />
         <StatCard icon={TrendingUp} label="This month" value={`${totalMonth.toFixed(1)} L`} />
+        <StatCard icon={Droplet} label="Remaining stock" value={`${remaining.toFixed(1)} L`} sub="Produced − Sold − Family" />
+      </div>
+
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+        <StatCard icon={ShoppingCart} label="Sold (month)" value={`${soldMonth.toFixed(1)} L`} />
+        <StatCard icon={DollarSign} label="Revenue (month)" value={revenueMonth.toFixed(2)} />
+        <StatCard icon={HomeIcon} label="Family use (month)" value={`${familyMonth.toFixed(1)} L`} />
         <StatCard icon={Award} label="Top cow (month)" value={bestCow ? `${bestCow[0]}` : "—"} sub={bestCow ? `${bestCow[1].toFixed(1)} L` : ""} />
       </div>
+
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
