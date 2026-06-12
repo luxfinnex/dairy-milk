@@ -24,7 +24,6 @@ function AuthedLayout() {
 
   const nav = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/admin/cows", label: "Cows", icon: Beef },
     { to: "/record", label: "Production", icon: ClipboardEdit },
     { to: "/customers", label: "Customers", icon: UserCircle },
     { to: "/sales", label: "Sales", icon: ShoppingCart },
@@ -35,6 +34,7 @@ function AuthedLayout() {
     { to: "/settings", label: "Settings", icon: SettingsIcon },
   ] as const;
   const adminNav = [
+    { to: "/admin/cows", label: "Cows", icon: Beef },
     { to: "/admin/users", label: "Users", icon: Users },
   ] as const;
 
