@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } fro
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Beef, LogOut, Menu, CalendarDays } from "lucide-react";
+import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Beef, LogOut, Menu, CalendarDays, ShoppingCart, Home as HomeIcon, Settings as SettingsIcon, UserCircle } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -24,13 +24,17 @@ function AuthedLayout() {
 
   const nav = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/record", label: "Record Milk", icon: ClipboardEdit },
+    { to: "/admin/cows", label: "Cows", icon: Beef },
+    { to: "/record", label: "Production", icon: ClipboardEdit },
+    { to: "/customers", label: "Customers", icon: UserCircle },
+    { to: "/sales", label: "Sales", icon: ShoppingCart },
+    { to: "/family", label: "Family Use", icon: HomeIcon },
     { to: "/records", label: "All Records", icon: ListChecks },
     { to: "/reports", label: "Reports", icon: BarChart3 },
     { to: "/monthly-sheet", label: "Monthly Sheet", icon: CalendarDays },
+    { to: "/settings", label: "Settings", icon: SettingsIcon },
   ] as const;
   const adminNav = [
-    { to: "/admin/cows", label: "Cows", icon: Beef },
     { to: "/admin/users", label: "Users", icon: Users },
   ] as const;
 
