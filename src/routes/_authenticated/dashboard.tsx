@@ -153,6 +153,32 @@ function Dashboard() {
       </div>
 
       <Card>
+        <CardHeader><CardTitle>Top customers (this month)</CardTitle></CardHeader>
+        <CardContent>
+          {topCustomers.length === 0
+            ? <p className="text-sm text-muted-foreground">No sales recorded this month.</p>
+            : (
+              <table className="w-full text-sm">
+                <thead className="text-left text-muted-foreground border-b">
+                  <tr><th className="py-2 pr-4">#</th><th className="py-2 pr-4">Customer</th><th className="py-2 pr-4">Litres</th><th className="py-2 pr-4">Revenue</th></tr>
+                </thead>
+                <tbody>
+                  {topCustomers.map(([name, v], i) => (
+                    <tr key={name} className="border-b last:border-0">
+                      <td className="py-2 pr-4 text-muted-foreground">{i + 1}</td>
+                      <td className="py-2 pr-4 font-medium">{name}</td>
+                      <td className="py-2 pr-4">{v.litres.toFixed(1)} L</td>
+                      <td className="py-2 pr-4 font-semibold text-primary">{v.revenue.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+        </CardContent>
+      </Card>
+
+
+      <Card>
         <CardHeader><CardTitle>Recent records</CardTitle></CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
