@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchRecords, fetchCows, joinRecords, type Cow, type MilkRecordRow } from "@/lib/dairy";
+import { supabase } from "@/integrations/supabase/client";
 import { format, startOfWeek, startOfMonth, subDays, eachDayOfInterval } from "date-fns";
-import { Milk, TrendingUp, Calendar, Award } from "lucide-react";
+import { Milk, TrendingUp, Calendar, Award, DollarSign, Droplet, Home as HomeIcon, ShoppingCart } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Legend } from "recharts";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -14,13 +15,28 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const [records, setRecords] = useState<MilkRecordRow[]>([]);
   const [cows, setCows] = useState<Cow[]>([]);
+  const [sales, setSales] = useState<any[]>([]);
+  const [family, setFamily] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<{ id: string; name: string }[]>([]);
+  const [price, setPrice] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      const [cs, rs] = await Promise.all([fetchCows(), fetchRecords()]);
+      const [cs, rs, salesRes, famRes, custRes, setRes] = await Promise.all([
+        fetchCows(),
+        fetchRecords(),
+        supabase.from("sales").select("*").order("sale_date", { ascending: false }).limit(2000),
+        supabase.from("family_consumption").select("*").order("consumption_date", { ascending: false }).limit(2000),
+        supabase.from("customers").select("id,name"),
+        supabase.from("app_settings").select("milk_price_per_litre").eq("id", true).maybeSingle(),
+      ]);
       setCows(cs);
       setRecords(await joinRecords(rs));
+      setSales(salesRes.data ?? []);
+      setFamily(famRes.data ?? []);
+      setCustomers(custRes.data ?? []);
+      setPrice(Number(setRes.data?.milk_price_per_litre ?? 0));
       setLoading(false);
     })();
   }, []);
