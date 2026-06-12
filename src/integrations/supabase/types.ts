@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          id: boolean
+          milk_price_per_litre: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: boolean
+          milk_price_per_litre?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: boolean
+          milk_price_per_litre?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       cows: {
         Row: {
           created_at: string
@@ -32,6 +53,60 @@ export type Database = {
           id?: string
           name?: string
           status?: string
+        }
+        Relationships: []
+      }
+      customers: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      family_consumption: {
+        Row: {
+          consumption_date: string
+          created_at: string
+          entered_by: string
+          id: string
+          litres: number
+          notes: string | null
+        }
+        Insert: {
+          consumption_date?: string
+          created_at?: string
+          entered_by: string
+          id?: string
+          litres: number
+          notes?: string | null
+        }
+        Update: {
+          consumption_date?: string
+          created_at?: string
+          entered_by?: string
+          id?: string
+          litres?: number
+          notes?: string | null
         }
         Relationships: []
       }
@@ -105,6 +180,50 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      sales: {
+        Row: {
+          created_at: string
+          customer_id: string
+          entered_by: string
+          id: string
+          litres: number
+          notes: string | null
+          price_per_litre: number
+          sale_date: string
+          total_amount: number | null
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          entered_by: string
+          id?: string
+          litres: number
+          notes?: string | null
+          price_per_litre: number
+          sale_date?: string
+          total_amount?: number | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          entered_by?: string
+          id?: string
+          litres?: number
+          notes?: string | null
+          price_per_litre?: number
+          sale_date?: string
+          total_amount?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
