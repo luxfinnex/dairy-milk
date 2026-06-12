@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchRecords, fetchCows, joinRecords, type Cow, type MilkRecordRow } from "@/lib/dairy";
+import { supabase } from "@/integrations/supabase/client";
 import { format, startOfWeek, startOfMonth, subDays, eachDayOfInterval } from "date-fns";
-import { Milk, TrendingUp, Calendar, Award } from "lucide-react";
+import { Milk, TrendingUp, Calendar, Award, DollarSign, Droplet, Home as HomeIcon, ShoppingCart } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Legend } from "recharts";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -14,13 +15,28 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const [records, setRecords] = useState<MilkRecordRow[]>([]);
   const [cows, setCows] = useState<Cow[]>([]);
+  const [sales, setSales] = useState<any[]>([]);
+  const [family, setFamily] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<{ id: string; name: string }[]>([]);
+  const [price, setPrice] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      const [cs, rs] = await Promise.all([fetchCows(), fetchRecords()]);
+      const [cs, rs, salesRes, famRes, custRes, setRes] = await Promise.all([
+        fetchCows(),
+        fetchRecords(),
+        supabase.from("sales").select("*").order("sale_date", { ascending: false }).limit(2000),
+        supabase.from("family_consumption").select("*").order("consumption_date", { ascending: false }).limit(2000),
+        supabase.from("customers").select("id,name"),
+        supabase.from("app_settings").select("milk_price_per_litre").eq("id", true).maybeSingle(),
+      ]);
       setCows(cs);
       setRecords(await joinRecords(rs));
+      setSales(salesRes.data ?? []);
+      setFamily(famRes.data ?? []);
+      setCustomers(custRes.data ?? []);
+      setPrice(Number(setRes.data?.milk_price_per_litre ?? 0));
       setLoading(false);
     })();
   }, []);
@@ -50,19 +66,48 @@ function Dashboard() {
     litres: Number(records.filter((r) => r.cow_id === c.id && r.record_date >= monthStart).reduce((s, r) => s + Number(r.total_milk), 0).toFixed(2)),
   }));
 
+  // Sales / family / stock
+  const totalProduced = records.reduce((s, r) => s + Number(r.total_milk), 0);
+  const totalSold = sales.reduce((s, x) => s + Number(x.litres), 0);
+  const totalRevenue = sales.reduce((s, x) => s + Number(x.total_amount ?? Number(x.litres) * Number(x.price_per_litre)), 0);
+  const totalFamily = family.reduce((s, x) => s + Number(x.litres), 0);
+  const remaining = totalProduced - totalSold - totalFamily;
+  const soldMonth = sales.filter((x) => x.sale_date >= monthStart).reduce((s, x) => s + Number(x.litres), 0);
+  const revenueMonth = sales.filter((x) => x.sale_date >= monthStart).reduce((s, x) => s + Number(x.total_amount ?? Number(x.litres) * Number(x.price_per_litre)), 0);
+  const familyMonth = family.filter((x) => x.consumption_date >= monthStart).reduce((s, x) => s + Number(x.litres), 0);
+
+  const custMap = new Map(customers.map((c) => [c.id, c.name]));
+  const byCust = new Map<string, { litres: number; revenue: number }>();
+  sales.filter((x) => x.sale_date >= monthStart).forEach((x) => {
+    const name = custMap.get(x.customer_id) ?? "—";
+    const cur = byCust.get(name) ?? { litres: 0, revenue: 0 };
+    cur.litres += Number(x.litres);
+    cur.revenue += Number(x.total_amount ?? Number(x.litres) * Number(x.price_per_litre));
+    byCust.set(name, cur);
+  });
+  const topCustomers = [...byCust.entries()].sort((a, b) => b[1].litres - a[1].litres).slice(0, 5);
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">Overview of milk production across the farm.</p>
+        <p className="text-muted-foreground">Integrated farm overview · Price: {price.toFixed(2)} / L</p>
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Milk} label="Today" value={`${totalToday.toFixed(1)} L`} accent />
         <StatCard icon={Calendar} label="This week" value={`${totalWeek.toFixed(1)} L`} />
         <StatCard icon={TrendingUp} label="This month" value={`${totalMonth.toFixed(1)} L`} />
+        <StatCard icon={Droplet} label="Remaining stock" value={`${remaining.toFixed(1)} L`} sub="Produced − Sold − Family" />
+      </div>
+
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+        <StatCard icon={ShoppingCart} label="Sold (month)" value={`${soldMonth.toFixed(1)} L`} />
+        <StatCard icon={DollarSign} label="Revenue (month)" value={revenueMonth.toFixed(2)} />
+        <StatCard icon={HomeIcon} label="Family use (month)" value={`${familyMonth.toFixed(1)} L`} />
         <StatCard icon={Award} label="Top cow (month)" value={bestCow ? `${bestCow[0]}` : "—"} sub={bestCow ? `${bestCow[1].toFixed(1)} L` : ""} />
       </div>
+
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
@@ -106,6 +151,32 @@ function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader><CardTitle>Top customers (this month)</CardTitle></CardHeader>
+        <CardContent>
+          {topCustomers.length === 0
+            ? <p className="text-sm text-muted-foreground">No sales recorded this month.</p>
+            : (
+              <table className="w-full text-sm">
+                <thead className="text-left text-muted-foreground border-b">
+                  <tr><th className="py-2 pr-4">#</th><th className="py-2 pr-4">Customer</th><th className="py-2 pr-4">Litres</th><th className="py-2 pr-4">Revenue</th></tr>
+                </thead>
+                <tbody>
+                  {topCustomers.map(([name, v], i) => (
+                    <tr key={name} className="border-b last:border-0">
+                      <td className="py-2 pr-4 text-muted-foreground">{i + 1}</td>
+                      <td className="py-2 pr-4 font-medium">{name}</td>
+                      <td className="py-2 pr-4">{v.litres.toFixed(1)} L</td>
+                      <td className="py-2 pr-4 font-semibold text-primary">{v.revenue.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+        </CardContent>
+      </Card>
+
 
       <Card>
         <CardHeader><CardTitle>Recent records</CardTitle></CardHeader>
