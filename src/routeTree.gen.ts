@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedSalesHistoryRouteImport } from './routes/_authenticated/sales-history'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedRecordsRouteImport } from './routes/_authenticated/records'
@@ -50,6 +51,12 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedSalesHistoryRoute =
+  AuthenticatedSalesHistoryRouteImport.update({
+    id: '/sales-history',
+    path: '/sales-history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedSalesRoute = AuthenticatedSalesRouteImport.update({
   id: '/sales',
   path: '/sales',
@@ -120,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/records': typeof AuthenticatedRecordsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/sales': typeof AuthenticatedSalesRoute
+  '/sales-history': typeof AuthenticatedSalesHistoryRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -137,6 +145,7 @@ export interface FileRoutesByTo {
   '/records': typeof AuthenticatedRecordsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/sales': typeof AuthenticatedSalesRoute
+  '/sales-history': typeof AuthenticatedSalesHistoryRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -156,6 +165,7 @@ export interface FileRoutesById {
   '/_authenticated/records': typeof AuthenticatedRecordsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
+  '/_authenticated/sales-history': typeof AuthenticatedSalesHistoryRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/records'
     | '/reports'
     | '/sales'
+    | '/sales-history'
     | '/settings'
     | '/admin/cows'
     | '/admin/users'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/records'
     | '/reports'
     | '/sales'
+    | '/sales-history'
     | '/settings'
     | '/admin/cows'
     | '/admin/users'
@@ -210,6 +222,7 @@ export interface FileRouteTypes {
     | '/_authenticated/records'
     | '/_authenticated/reports'
     | '/_authenticated/sales'
+    | '/_authenticated/sales-history'
     | '/_authenticated/settings'
     | '/_authenticated/admin/cows'
     | '/_authenticated/admin/users'
@@ -257,6 +270,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sales-history': {
+      id: '/_authenticated/sales-history'
+      path: '/sales-history'
+      fullPath: '/sales-history'
+      preLoaderRoute: typeof AuthenticatedSalesHistoryRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/sales': {
@@ -362,6 +382,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedRecordsRoute: typeof AuthenticatedRecordsRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
+  AuthenticatedSalesHistoryRoute: typeof AuthenticatedSalesHistoryRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
 }
 
@@ -375,6 +396,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedRecordsRoute: AuthenticatedRecordsRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,
+  AuthenticatedSalesHistoryRoute: AuthenticatedSalesHistoryRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
 }
 
