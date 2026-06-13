@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Home, Plus, Trash2 } from "lucide-react";
+import { Home, Plus, Trash2, Droplet } from "lucide-react";
 import { format } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/family")({
@@ -23,16 +23,26 @@ function FamilyPage() {
   const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [litres, setLitres] = useState("");
   const [notes, setNotes] = useState("");
+  const [producedToday, setProducedToday] = useState(0);
+  const [soldToday, setSoldToday] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  const today = format(new Date(), "yyyy-MM-dd");
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("family_consumption").select("*").order("consumption_date", { ascending: false }).limit(500);
+    const [{ data, error }, { data: prod }, { data: sold }] = await Promise.all([
+      supabase.from("family_consumption").select("*").order("consumption_date", { ascending: false }).limit(500),
+      supabase.from("milk_records").select("morning_milk,evening_milk").eq("record_date", today),
+      supabase.from("sales").select("litres").eq("sale_date", today),
+    ]);
     if (error) toast.error(error.message);
     setRows((data ?? []) as Row[]);
+    setProducedToday((prod ?? []).reduce((a: number, r: any) => a + Number(r.morning_milk ?? 0) + Number(r.evening_milk ?? 0), 0));
+    setSoldToday((sold ?? []).reduce((a: number, r: any) => a + Number(r.litres ?? 0), 0));
     setLoading(false);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -55,6 +65,8 @@ function FamilyPage() {
     load();
   }
 
+  const familyToday = rows.filter((r) => r.consumption_date === today).reduce((a, r) => a + Number(r.litres), 0);
+  const remaining = producedToday - soldToday - familyToday;
   const total = rows.reduce((a, r) => a + Number(r.litres), 0);
 
   return (
@@ -64,8 +76,15 @@ function FamilyPage() {
         <p className="text-muted-foreground">Track milk used by the family.</p>
       </div>
 
+      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
+        <Stat label="Produced today" value={`${producedToday.toFixed(1)} L`} />
+        <Stat label="Sold today" value={`${soldToday.toFixed(1)} L`} />
+        <Stat label="Family today" value={`${familyToday.toFixed(1)} L`} />
+        <Stat label="Remaining for family" value={`${remaining.toFixed(1)} L`} icon={<Droplet className="h-5 w-5 text-primary" />} accent />
+      </div>
+
       <Card>
-        <CardHeader><CardTitle>Add entry</CardTitle><CardDescription>Reduces remaining stock.</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Add entry</CardTitle><CardDescription>Remaining = Production − Sales − Family.</CardDescription></CardHeader>
         <CardContent>
           <form onSubmit={add} className="grid gap-3 md:grid-cols-4">
             <div className="space-y-2"><Label>Date</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
@@ -98,5 +117,21 @@ function FamilyPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function Stat({ label, value, accent, icon }: { label: string; value: string; accent?: boolean; icon?: React.ReactNode }) {
+  return (
+    <Card className={accent ? "bg-[image:var(--gradient-primary)] text-primary-foreground border-0 shadow-[var(--shadow-elegant)]" : ""}>
+      <CardContent className="pt-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className={`text-xs uppercase tracking-wide ${accent ? "opacity-90" : "text-muted-foreground"}`}>{label}</div>
+            <div className="text-2xl font-bold mt-1">{value}</div>
+          </div>
+          {icon}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -2,9 +2,10 @@ import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } fro
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Beef, LogOut, Menu, CalendarDays, ShoppingCart, Home as HomeIcon, Settings as SettingsIcon, UserCircle } from "lucide-react";
-import { useState } from "react";
+import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Beef, LogOut, Menu, CalendarDays, ShoppingCart, Home as HomeIcon, Settings as SettingsIcon, UserCircle, Droplet, TrendingUp, History } from "lucide-react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { initTheme } from "@/lib/theme";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -22,15 +23,24 @@ function AuthedLayout() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
 
-  const nav = [
+  useEffect(() => { initTheme(); }, []);
+
+  const generalNav = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/record", label: "Production", icon: ClipboardEdit },
-    { to: "/customers", label: "Customers", icon: UserCircle },
-    { to: "/sales", label: "Sales", icon: ShoppingCart },
-    { to: "/family", label: "Family Use", icon: HomeIcon },
-    { to: "/records", label: "All Records", icon: ListChecks },
-    { to: "/reports", label: "Reports", icon: BarChart3 },
+  ] as const;
+  const productionNav = [
+    { to: "/record", label: "Daily Milk Entry", icon: ClipboardEdit },
+    { to: "/records", label: "Production Records", icon: ListChecks },
     { to: "/monthly-sheet", label: "Monthly Sheet", icon: CalendarDays },
+    { to: "/reports", label: "Production Trends", icon: TrendingUp },
+  ] as const;
+  const salesNav = [
+    { to: "/customers", label: "Customers", icon: UserCircle },
+    { to: "/sales", label: "Daily Sales", icon: ShoppingCart },
+    { to: "/sales-history", label: "Sales History", icon: History },
+    { to: "/family", label: "Family Use", icon: HomeIcon },
+  ] as const;
+  const otherNav = [
     { to: "/settings", label: "Settings", icon: SettingsIcon },
   ] as const;
   const adminNav = [
@@ -43,9 +53,10 @@ function AuthedLayout() {
     navigate({ to: "/auth" });
   }
 
-  const NavLinks = () => (
-    <nav className="space-y-1">
-      {nav.map((item) => {
+  const Section = ({ title, items }: { title?: string; items: ReadonlyArray<{ to: string; label: string; icon: any }> }) => (
+    <div className="space-y-1">
+      {title && <div className="px-3 pt-3 pb-1 text-xs uppercase tracking-wider text-muted-foreground">{title}</div>}
+      {items.map((item) => {
         const Icon = item.icon;
         const active = location.pathname === item.to;
         return (
@@ -63,29 +74,16 @@ function AuthedLayout() {
           </Link>
         );
       })}
-      {isAdmin && (
-        <>
-          <div className="px-3 pt-4 pb-1 text-xs uppercase tracking-wider text-muted-foreground">Admin</div>
-          {adminNav.map((item) => {
-            const Icon = item.icon;
-            const active = location.pathname === item.to;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                  active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60",
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </>
-      )}
+    </div>
+  );
+
+  const NavLinks = () => (
+    <nav className="space-y-1">
+      <Section items={generalNav} />
+      <Section title="Production" items={productionNav} />
+      <Section title="Sales" items={salesNav} />
+      <Section items={otherNav} />
+      {isAdmin && <Section title="Admin" items={adminNav} />}
     </nav>
   );
 
