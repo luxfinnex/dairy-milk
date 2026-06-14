@@ -38,6 +38,7 @@ function AuthedLayout() {
     { to: "/customers", label: "Customers", icon: UserCircle },
     { to: "/sales", label: "Daily Sales", icon: ShoppingCart },
     { to: "/sales-history", label: "Sales History", icon: History },
+    { to: "/monthly-sales-sheet", label: "Monthly Sales Sheet", icon: CalendarDays },
     { to: "/family", label: "Family Use", icon: HomeIcon },
   ] as const;
   const otherNav = [
