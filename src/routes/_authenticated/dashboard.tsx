@@ -222,7 +222,7 @@ function Dashboard() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v: number) => formatKES(v)} />
+                  <Tooltip formatter={(v: any) => formatKES(Number(v))} />
                   <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -239,7 +239,7 @@ function Dashboard() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis type="number" tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={90} />
-                  <Tooltip formatter={(v: number) => formatKES(v)} />
+                  <Tooltip formatter={(v: any) => formatKES(Number(v))} />
                   <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -260,7 +260,7 @@ function Dashboard() {
                         {distribution.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                       </Pie>
                       <Legend />
-                      <Tooltip formatter={(v: number) => `${Number(v).toFixed(1)} L`} />
+                      <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L`} />
                     </PieChart>
                   </ResponsiveContainer>
                 )}
