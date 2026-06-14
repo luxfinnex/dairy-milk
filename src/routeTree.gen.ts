@@ -20,6 +20,7 @@ import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedRecordsRouteImport } from './routes/_authenticated/records'
 import { Route as AuthenticatedRecordRouteImport } from './routes/_authenticated/record'
 import { Route as AuthenticatedMonthlySheetRouteImport } from './routes/_authenticated/monthly-sheet'
+import { Route as AuthenticatedMonthlySalesSheetRouteImport } from './routes/_authenticated/monthly-sales-sheet'
 import { Route as AuthenticatedFamilyRouteImport } from './routes/_authenticated/family'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCustomersRouteImport } from './routes/_authenticated/customers'
@@ -83,6 +84,12 @@ const AuthenticatedMonthlySheetRoute =
     path: '/monthly-sheet',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedMonthlySalesSheetRoute =
+  AuthenticatedMonthlySalesSheetRouteImport.update({
+    id: '/monthly-sales-sheet',
+    path: '/monthly-sales-sheet',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedFamilyRoute = AuthenticatedFamilyRouteImport.update({
   id: '/family',
   path: '/family',
@@ -122,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/customers': typeof AuthenticatedCustomersRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/family': typeof AuthenticatedFamilyRoute
+  '/monthly-sales-sheet': typeof AuthenticatedMonthlySalesSheetRoute
   '/monthly-sheet': typeof AuthenticatedMonthlySheetRoute
   '/record': typeof AuthenticatedRecordRoute
   '/records': typeof AuthenticatedRecordsRoute
@@ -140,6 +148,7 @@ export interface FileRoutesByTo {
   '/customers': typeof AuthenticatedCustomersRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/family': typeof AuthenticatedFamilyRoute
+  '/monthly-sales-sheet': typeof AuthenticatedMonthlySalesSheetRoute
   '/monthly-sheet': typeof AuthenticatedMonthlySheetRoute
   '/record': typeof AuthenticatedRecordRoute
   '/records': typeof AuthenticatedRecordsRoute
@@ -160,6 +169,7 @@ export interface FileRoutesById {
   '/_authenticated/customers': typeof AuthenticatedCustomersRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/family': typeof AuthenticatedFamilyRoute
+  '/_authenticated/monthly-sales-sheet': typeof AuthenticatedMonthlySalesSheetRoute
   '/_authenticated/monthly-sheet': typeof AuthenticatedMonthlySheetRoute
   '/_authenticated/record': typeof AuthenticatedRecordRoute
   '/_authenticated/records': typeof AuthenticatedRecordsRoute
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/dashboard'
     | '/family'
+    | '/monthly-sales-sheet'
     | '/monthly-sheet'
     | '/record'
     | '/records'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/dashboard'
     | '/family'
+    | '/monthly-sales-sheet'
     | '/monthly-sheet'
     | '/record'
     | '/records'
@@ -217,6 +229,7 @@ export interface FileRouteTypes {
     | '/_authenticated/customers'
     | '/_authenticated/dashboard'
     | '/_authenticated/family'
+    | '/_authenticated/monthly-sales-sheet'
     | '/_authenticated/monthly-sheet'
     | '/_authenticated/record'
     | '/_authenticated/records'
@@ -314,6 +327,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMonthlySheetRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/monthly-sales-sheet': {
+      id: '/_authenticated/monthly-sales-sheet'
+      path: '/monthly-sales-sheet'
+      fullPath: '/monthly-sales-sheet'
+      preLoaderRoute: typeof AuthenticatedMonthlySalesSheetRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/family': {
       id: '/_authenticated/family'
       path: '/family'
@@ -377,6 +397,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCustomersRoute: typeof AuthenticatedCustomersRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFamilyRoute: typeof AuthenticatedFamilyRoute
+  AuthenticatedMonthlySalesSheetRoute: typeof AuthenticatedMonthlySalesSheetRoute
   AuthenticatedMonthlySheetRoute: typeof AuthenticatedMonthlySheetRoute
   AuthenticatedRecordRoute: typeof AuthenticatedRecordRoute
   AuthenticatedRecordsRoute: typeof AuthenticatedRecordsRoute
@@ -391,6 +412,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCustomersRoute: AuthenticatedCustomersRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFamilyRoute: AuthenticatedFamilyRoute,
+  AuthenticatedMonthlySalesSheetRoute: AuthenticatedMonthlySalesSheetRoute,
   AuthenticatedMonthlySheetRoute: AuthenticatedMonthlySheetRoute,
   AuthenticatedRecordRoute: AuthenticatedRecordRoute,
   AuthenticatedRecordsRoute: AuthenticatedRecordsRoute,
@@ -413,13 +435,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
