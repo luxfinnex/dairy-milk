@@ -3,8 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchRecords, fetchCows, joinRecords, type Cow, type MilkRecordRow } from "@/lib/dairy";
 import { supabase } from "@/integrations/supabase/client";
-import { format, subDays, parseISO, startOfMonth } from "date-fns";
-import { Milk, DollarSign, Droplet, ShoppingCart, ClipboardEdit, Users as UsersIcon, History, Home as HomeIcon, TrendingUp, TrendingDown, Minus, AlertTriangle, Trophy } from "lucide-react";
+import { format, subDays, startOfMonth, subMonths } from "date-fns";
+import {
+  Milk, DollarSign, Droplet, ShoppingCart, ClipboardEdit, Users as UsersIcon,
+  History, Home as HomeIcon, TrendingUp, TrendingDown, Minus, AlertTriangle,
+  Trophy, ArrowDown, Lightbulb,
+} from "lucide-react";
 import { formatKES } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +37,7 @@ function Dashboard() {
 
   useEffect(() => {
     (async () => {
-      const since = format(subDays(new Date(), 90), "yyyy-MM-dd");
+      const since = format(subDays(new Date(), 180), "yyyy-MM-dd");
       const [cs, rs, salesRes, famRes, custRes, setRes] = await Promise.all([
         fetchCows(),
         fetchRecords({ from: since }),
@@ -62,12 +66,25 @@ function Dashboard() {
   const familyTodayL = familyToday.reduce((s, x) => s + Number(x.litres), 0);
   const remaining = producedToday - litresSoldToday - familyTodayL;
 
-  // Yesterday vs today delta
+  // Yesterday delta
   const yest = format(subDays(new Date(), 1), "yyyy-MM-dd");
   const producedYest = records.filter((r) => r.record_date === yest).reduce((s, r) => s + Number(r.total_milk), 0);
   const deltaPct = producedYest > 0 ? ((producedToday - producedYest) / producedYest) * 100 : 0;
   const deltaDir: "up" | "down" | "flat" = !producedYest && !producedToday ? "flat"
     : producedToday > producedYest ? "up" : producedToday < producedYest ? "down" : "flat";
+
+  // Best / Lowest cow today
+  const cowTodayTotals = new Map<string, number>();
+  todayRecords.forEach((r) => cowTodayTotals.set(r.cow_name, (cowTodayTotals.get(r.cow_name) ?? 0) + Number(r.total_milk)));
+  const cowTodayArr = [...cowTodayTotals.entries()].sort((a, b) => b[1] - a[1]);
+  const bestCow = cowTodayArr[0] ?? null;
+  const lowestCow = cowTodayArr.length > 0 ? cowTodayArr[cowTodayArr.length - 1] : null;
+
+  // Active customers (30d)
+  const activeCustomers = useMemo(() => {
+    const since = format(subDays(new Date(), 30), "yyyy-MM-dd");
+    return new Set(salesAll.filter((s) => s.sale_date >= since).map((s) => s.customer_id)).size;
+  }, [salesAll]);
 
   // ===== Daily production trend =====
   const dailyProduction = useMemo(() => {
@@ -79,44 +96,57 @@ function Dashboard() {
     return [...m.entries()].map(([date, litres]) => ({ date: date.slice(5), litres: Number(litres.toFixed(2)) }));
   }, [records, range]);
 
-  // ===== Monthly sales revenue (last 6 months) =====
-  const monthlySales = useMemo(() => {
+  // ===== Production by cow (last N days) =====
+  const productionByCow = useMemo(() => {
+    const since = format(subDays(new Date(), range), "yyyy-MM-dd");
     const m = new Map<string, number>();
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(); d.setMonth(d.getMonth() - i);
-      m.set(format(startOfMonth(d), "yyyy-MM"), 0);
-    }
-    salesAll.forEach((s) => {
-      const k = s.sale_date.slice(0, 7);
-      if (m.has(k)) m.set(k, (m.get(k) ?? 0) + Number(s.total_amount ?? 0));
+    records.filter((r) => r.record_date >= since).forEach((r) => {
+      m.set(r.cow_name, (m.get(r.cow_name) ?? 0) + Number(r.total_milk));
     });
-    return [...m.entries()].map(([month, revenue]) => ({ month, revenue: Number(revenue.toFixed(2)) }));
-  }, [salesAll]);
+    return [...m.entries()].map(([name, litres]) => ({ name, litres: Number(litres.toFixed(2)) }))
+      .sort((a, b) => b.litres - a.litres);
+  }, [records, range]);
 
-  // ===== Top customers (last 30 days) =====
-  const custMap = new Map(customers.map((c) => [c.id, c.name]));
-  const topCustomers = useMemo(() => {
-    const since = format(subDays(new Date(), 30), "yyyy-MM-dd");
-    const m = new Map<string, { litres: number; revenue: number }>();
-    salesAll.filter((s) => s.sale_date >= since).forEach((s) => {
-      const name = custMap.get(s.customer_id) ?? "—";
-      const cur = m.get(name) ?? { litres: 0, revenue: 0 };
-      cur.litres += Number(s.litres); cur.revenue += Number(s.total_amount ?? 0);
-      m.set(name, cur);
+  // ===== Weekly comparison (this week vs last week) =====
+  const weekly = useMemo(() => {
+    const days = 7;
+    const buckets = [
+      { label: "Last week", from: subDays(new Date(), 2 * days - 1), to: subDays(new Date(), days) },
+      { label: "This week", from: subDays(new Date(), days - 1), to: new Date() },
+    ];
+    return buckets.map((b) => {
+      const from = format(b.from, "yyyy-MM-dd");
+      const to = format(b.to, "yyyy-MM-dd");
+      const litres = records.filter((r) => r.record_date >= from && r.record_date <= to)
+        .reduce((s, r) => s + Number(r.total_milk), 0);
+      return { period: b.label, litres: Number(litres.toFixed(2)) };
     });
-    return [...m.entries()].map(([name, v]) => ({ name, ...v }))
-      .sort((a, b) => b.revenue - a.revenue).slice(0, 5);
-  }, [salesAll, customers]);
+  }, [records]);
 
-  const bestCustomerToday = useMemo(() => {
+  // ===== Monthly comparison (last 6 months) =====
+  const monthly = useMemo(() => {
     const m = new Map<string, number>();
-    salesToday.forEach((s) => {
-      const name = custMap.get(s.customer_id) ?? "—";
-      m.set(name, (m.get(name) ?? 0) + Number(s.total_amount ?? 0));
+    for (let i = 5; i >= 0; i--) m.set(format(startOfMonth(subMonths(new Date(), i)), "yyyy-MM"), 0);
+    records.forEach((r) => {
+      const k = r.record_date.slice(0, 7);
+      if (m.has(k)) m.set(k, (m.get(k) ?? 0) + Number(r.total_milk));
     });
-    const arr = [...m.entries()].sort((a, b) => b[1] - a[1]);
-    return arr[0] ?? null;
-  }, [salesToday, customers]);
+    return [...m.entries()].map(([month, litres]) => ({ month, litres: Number(litres.toFixed(2)) }));
+  }, [records]);
+
+  // ===== Average production per cow (last 7 days) =====
+  const avgPerCow = useMemo(() => {
+    const since = format(subDays(new Date(), 7), "yyyy-MM-dd");
+    const totals = new Map<string, { litres: number; days: Set<string> }>();
+    records.filter((r) => r.record_date >= since).forEach((r) => {
+      const cur = totals.get(r.cow_name) ?? { litres: 0, days: new Set() };
+      cur.litres += Number(r.total_milk); cur.days.add(r.record_date);
+      totals.set(r.cow_name, cur);
+    });
+    return [...totals.entries()].map(([name, v]) => ({
+      name, avg: v.days.size ? Number((v.litres / v.days.size).toFixed(2)) : 0,
+    })).sort((a, b) => b.avg - a.avg);
+  }, [records]);
 
   // ===== Milk distribution pie (today) =====
   const distribution = [
@@ -126,34 +156,37 @@ function Dashboard() {
   ].filter((d) => d.value > 0);
   const PIE_COLORS = ["hsl(var(--primary))", "hsl(var(--accent-foreground))", "hsl(var(--muted-foreground))"];
 
+  // ===== Smart insights (this week) =====
+  const insights = useMemo(() => {
+    const sevenAgo = format(subDays(new Date(), 6), "yyyy-MM-dd");
+    const weekRecs = records.filter((r) => r.record_date >= sevenAgo);
+    const cowSums = new Map<string, number>();
+    weekRecs.forEach((r) => cowSums.set(r.cow_name, (cowSums.get(r.cow_name) ?? 0) + Number(r.total_milk)));
+    const arr = [...cowSums.entries()].sort((a, b) => b[1] - a[1]);
+    const highest = arr[0] ?? null;
+    const lowest = arr.length ? arr[arr.length - 1] : null;
+
+    const days = new Set(weekRecs.map((r) => r.record_date));
+    const farmAvg = days.size ? weekRecs.reduce((s, r) => s + Number(r.total_milk), 0) / days.size : 0;
+
+    // Growth: this-week total vs previous-week total
+    const prevFrom = format(subDays(new Date(), 13), "yyyy-MM-dd");
+    const prevTo = format(subDays(new Date(), 7), "yyyy-MM-dd");
+    const prevTotal = records.filter((r) => r.record_date >= prevFrom && r.record_date <= prevTo)
+      .reduce((s, r) => s + Number(r.total_milk), 0);
+    const thisTotal = weekRecs.reduce((s, r) => s + Number(r.total_milk), 0);
+    const growth = prevTotal > 0 ? ((thisTotal - prevTotal) / prevTotal) * 100 : 0;
+
+    return { highest, lowest, farmAvg, growth, prevTotal, thisTotal };
+  }, [records]);
+
   // ===== Alerts =====
   const alerts: string[] = [];
   if (producedYest > 0 && deltaPct <= -10) {
     alerts.push(`Production dropped ${Math.abs(deltaPct).toFixed(1)}% vs yesterday (${producedYest.toFixed(1)} L → ${producedToday.toFixed(1)} L).`);
   }
-  // Per-cow vs 7-day average
-  const sevenAgo = format(subDays(new Date(), 7), "yyyy-MM-dd");
-  const cowAverages = new Map<string, { sum: number; days: Set<string> }>();
-  records.filter((r) => r.record_date >= sevenAgo && r.record_date < today).forEach((r) => {
-    const cur = cowAverages.get(r.cow_name) ?? { sum: 0, days: new Set() };
-    cur.sum += Number(r.total_milk); cur.days.add(r.record_date);
-    cowAverages.set(r.cow_name, cur);
-  });
-  const cowTodayTotals = new Map<string, number>();
-  todayRecords.forEach((r) => cowTodayTotals.set(r.cow_name, (cowTodayTotals.get(r.cow_name) ?? 0) + Number(r.total_milk)));
-  cowTodayTotals.forEach((tot, name) => {
-    const avg = cowAverages.get(name);
-    if (avg && avg.days.size >= 3) {
-      const a = avg.sum / avg.days.size;
-      if (a > 0 && tot < a * 0.85) alerts.push(`${name} is below recent average (${tot.toFixed(1)} L vs ${a.toFixed(1)} L avg).`);
-    }
-  });
-  // Weekly farm avg
-  const wkRecords = records.filter((r) => r.record_date >= sevenAgo && r.record_date < today);
-  const wkDays = new Set(wkRecords.map((r) => r.record_date));
-  const wkAvg = wkDays.size ? wkRecords.reduce((s, r) => s + Number(r.total_milk), 0) / wkDays.size : 0;
-  if (wkAvg > 0 && producedToday < wkAvg * 0.9) {
-    alerts.push(`Today's production (${producedToday.toFixed(1)} L) is below the 7-day farm average (${wkAvg.toFixed(1)} L).`);
+  if (insights.prevTotal > 0 && insights.growth <= -10) {
+    alerts.push(`Weekly production down ${Math.abs(insights.growth).toFixed(1)}% vs previous week.`);
   }
 
   return (
@@ -176,19 +209,21 @@ function Dashboard() {
       )}
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Milk} label="Today's production" value={`${producedToday.toFixed(1)} L`} accent />
-        <StatCard icon={DollarSign} label="Today's revenue" value={formatKES(revenueToday)} />
-        <StatCard icon={ShoppingCart} label="Litres sold today" value={`${litresSoldToday.toFixed(1)} L`} />
+        <StatCard icon={Milk} label="Produced today" value={`${producedToday.toFixed(1)} L`} accent />
+        <StatCard icon={ShoppingCart} label="Sold today" value={`${litresSoldToday.toFixed(1)} L`} />
         <StatCard icon={Droplet} label="Remaining milk" value={`${remaining.toFixed(1)} L`} sub="Produced − Sold − Family" />
         <StatCard icon={HomeIcon} label="Family consumption" value={`${familyTodayL.toFixed(1)} L`} />
-        <StatCard icon={Trophy} label="Best customer today" value={bestCustomerToday ? bestCustomerToday[0] : "—"} sub={bestCustomerToday ? formatKES(bestCustomerToday[1]) : ""} />
-        <TrendCard dir={deltaDir} pct={deltaPct} />
-        <StatCard icon={UsersIcon} label="Active customers (30d)" value={String(topCustomers.length)} />
+        <StatCard icon={Trophy} label="Best cow today" value={bestCow ? bestCow[0] : "—"} sub={bestCow ? `${bestCow[1].toFixed(1)} L` : ""} />
+        <StatCard icon={ArrowDown} label="Lowest cow today" value={lowestCow && cowTodayArr.length > 1 ? lowestCow[0] : "—"} sub={lowestCow && cowTodayArr.length > 1 ? `${lowestCow[1].toFixed(1)} L` : ""} />
+        <StatCard icon={UsersIcon} label="Active customers (30d)" value={String(activeCustomers)} />
+        <StatCard icon={DollarSign} label="Today's revenue" value={formatKES(revenueToday)} />
       </div>
+
+      <TrendCard dir={deltaDir} pct={deltaPct} />
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-2">
-          <CardTitle>Milk production trend</CardTitle>
+          <CardTitle>Daily production trend</CardTitle>
           <div className="flex gap-1">
             {[7, 30, 90].map((n) => (
               <Button key={n} variant={range === n ? "default" : "outline"} size="sm" onClick={() => setRange(n as Range)}>
@@ -214,16 +249,16 @@ function Dashboard() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Monthly sales revenue</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Production by cow (last {range} days)</CardTitle></CardHeader>
           <CardContent>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlySales}>
+                <BarChart data={productionByCow} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v: any) => formatKES(Number(v))} />
-                  <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <XAxis type="number" tick={{ fontSize: 11 }} unit=" L" />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={90} />
+                  <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L`} />
+                  <Bar dataKey="litres" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -231,16 +266,50 @@ function Dashboard() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Top customers (30 days)</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Weekly production comparison</CardTitle></CardHeader>
           <CardContent>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topCustomers} layout="vertical">
+                <BarChart data={weekly}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis type="number" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} unit=" L" />
+                  <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L`} />
+                  <Bar dataKey="litres" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Monthly production comparison</CardTitle></CardHeader>
+          <CardContent>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthly}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} unit=" L" />
+                  <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L`} />
+                  <Bar dataKey="litres" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Average production per cow (7d)</CardTitle></CardHeader>
+          <CardContent>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={avgPerCow} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis type="number" tick={{ fontSize: 11 }} unit=" L" />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={90} />
-                  <Tooltip formatter={(v: any) => formatKES(Number(v))} />
-                  <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                  <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L/day`} />
+                  <Bar dataKey="avg" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -269,6 +338,31 @@ function Dashboard() {
         </Card>
 
         <Card>
+          <CardHeader className="flex flex-row items-center gap-2">
+            <Lightbulb className="h-5 w-5 text-primary" />
+            <CardTitle>Smart farm insights</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <Insight label="Highest producer this week" value={insights.highest ? `${insights.highest[0]} — ${insights.highest[1].toFixed(1)} L` : "—"} />
+            <Insight label="Lowest producer this week" value={insights.lowest && insights.highest && insights.lowest[0] !== insights.highest[0] ? `${insights.lowest[0]} — ${insights.lowest[1].toFixed(1)} L` : "—"} />
+            <Insight label="Average farm production (7d)" value={`${insights.farmAvg.toFixed(1)} L/day`} />
+            <Insight
+              label="Weekly growth"
+              value={insights.prevTotal > 0
+                ? `${insights.growth >= 0 ? "+" : ""}${insights.growth.toFixed(1)}%`
+                : "—"}
+              tone={insights.prevTotal > 0 ? (insights.growth >= 0 ? "up" : "down") : "flat"}
+            />
+            {insights.prevTotal > 0 && insights.growth <= -10 && (
+              <div className="flex items-start gap-2 text-destructive pt-1">
+                <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                <span>Production decline warning — investigate feed, health, and milking routine.</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
           <CardHeader><CardTitle>Quick access</CardTitle></CardHeader>
           <CardContent className="grid gap-3 grid-cols-2">
             <QuickLink to="/record" icon={ClipboardEdit} label="Record Milk" />
@@ -276,7 +370,7 @@ function Dashboard() {
             <QuickLink to="/customers" icon={UsersIcon} label="Customers" />
             <QuickLink to="/family" icon={HomeIcon} label="Family Use" />
             <QuickLink to="/sales-history" icon={History} label="Sales History" />
-            <QuickLink to="/monthly-sales-sheet" icon={TrendingUp} label="Monthly Sales" />
+            <QuickLink to="/monthly-sheet" icon={TrendingUp} label="Monthly Sheet" />
           </CardContent>
         </Card>
       </div>
@@ -328,21 +422,32 @@ function StatCard({ icon: Icon, label, value, sub, accent }: { icon: any; label:
 
 function TrendCard({ dir, pct }: { dir: "up" | "down" | "flat"; pct: number }) {
   const color = dir === "up" ? "text-green-600" : dir === "down" ? "text-red-600" : "text-muted-foreground";
+  const bg = dir === "up" ? "bg-green-500/10 border-green-500/40" : dir === "down" ? "bg-red-500/10 border-red-500/40" : "";
   const Icon = dir === "up" ? TrendingUp : dir === "down" ? TrendingDown : Minus;
   const arrow = dir === "up" ? "↑" : dir === "down" ? "↓" : "—";
   return (
-    <Card>
+    <Card className={bg}>
       <CardContent className="pt-6">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">Production vs yesterday</div>
-            <div className={`text-2xl font-bold mt-1 ${color}`}>{arrow} {Math.abs(pct).toFixed(1)}%</div>
-            <div className="text-xs mt-1 text-muted-foreground">{dir === "flat" ? "Unchanged" : dir === "up" ? "Increase" : "Decrease"}</div>
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">Production trend vs yesterday</div>
+            <div className={`text-3xl font-bold mt-1 ${color}`}>{arrow} {Math.abs(pct).toFixed(1)}%</div>
+            <div className="text-xs mt-1 text-muted-foreground">{dir === "flat" ? "Unchanged" : dir === "up" ? "Higher than yesterday" : "Lower than yesterday"}</div>
           </div>
-          <Icon className={`h-8 w-8 ${color}`} />
+          <Icon className={`h-10 w-10 ${color}`} />
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function Insight({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" | "flat" }) {
+  const color = tone === "up" ? "text-green-600" : tone === "down" ? "text-red-600" : "";
+  return (
+    <div className="flex items-center justify-between border-b last:border-0 py-1.5">
+      <span className="text-muted-foreground">{label}</span>
+      <span className={`font-semibold ${color}`}>{value}</span>
+    </div>
   );
 }
 
