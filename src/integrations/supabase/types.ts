@@ -276,6 +276,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_active_user: { Args: never; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "member"
