@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/_authenticated/record")({
   head: () => ({ meta: [{ title: "Record Milk — Family Dairy Farm" }] }),
@@ -23,6 +24,7 @@ const baseSchema = z.object({
 
 function RecordPage() {
   const navigate = useNavigate();
+  const { isDeactivated } = useAuth();
   const [cows, setCows] = useState<Cow[]>([]);
   const [cowId, setCowId] = useState("");
   const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
@@ -105,7 +107,8 @@ function RecordPage() {
           <CardDescription>Save morning and evening independently — at any time of day.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <fieldset disabled={isDeactivated} className="space-y-4 disabled:opacity-60">
+            <div className="space-y-4">
             <div className="space-y-2">
               <Label>Cow</Label>
               <Select value={cowId} onValueChange={setCowId}>
@@ -151,7 +154,8 @@ function RecordPage() {
               Morning and Evening are saved independently. Saving one never overwrites the other.
             </p>
             <Button variant="ghost" className="w-full" onClick={() => navigate({ to: "/records" })}>View records</Button>
-          </div>
+            </div>
+          </fieldset>
         </CardContent>
       </Card>
     </div>

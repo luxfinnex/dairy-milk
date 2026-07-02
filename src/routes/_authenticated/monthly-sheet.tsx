@@ -117,8 +117,8 @@ function MonthlySheet() {
       return row;
     });
 
-    // DAILY TOTALS row (M & E per day)
-    const totalRow: any[] = [{ content: "DAILY TOTALS", styles: { fontStyle: "bold", halign: "left", fillColor: LIGHT_GREEN } }];
+    // SESSION TOTALS row (M & E per day)
+    const totalRow: any[] = [{ content: "SESSION TOTALS", styles: { fontStyle: "bold", halign: "left", fillColor: LIGHT_GREEN } }];
     for (const d of days) {
       const t = dayTotals(d);
       totalRow.push({ content: fmt(t.m), styles: { textColor: GREEN, fontStyle: "bold", fillColor: LIGHT_GREEN } });
@@ -244,7 +244,7 @@ function MonthlySheet() {
                     );
                   })}
                   <tr className="font-bold">
-                    <td className="text-left" style={{ position: "sticky", left: 0, zIndex: 10, backgroundColor: "#dcfce7", boxShadow: "2px 0 4px -2px rgba(0,0,0,0.3)" }}>DAILY TOTALS</td>
+                    <td className="text-left" style={{ position: "sticky", left: 0, zIndex: 10, backgroundColor: "#dcfce7", boxShadow: "2px 0 4px -2px rgba(0,0,0,0.3)" }}>SESSION TOTALS</td>
                     {days.map((d) => {
                       const t = dayTotals(d);
                       return (
