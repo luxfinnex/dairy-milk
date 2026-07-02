@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect, Link, useNavigate, useLocation } fro
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Beef, LogOut, Menu, CalendarDays, ShoppingCart, Home as HomeIcon, Settings as SettingsIcon, UserCircle, Droplet, TrendingUp, History } from "lucide-react";
+import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Beef, LogOut, Menu, CalendarDays, ShoppingCart, Home as HomeIcon, Settings as SettingsIcon, UserCircle, Droplet, TrendingUp, History, Zap, AlertTriangle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { initTheme } from "@/lib/theme";
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthedLayout() {
-  const { isAdmin, user } = useAuth();
+  const { isAdmin, user, isDeactivated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -26,6 +26,7 @@ function AuthedLayout() {
   useEffect(() => { initTheme(); }, []);
 
   const generalNav = [
+    { to: "/quick-actions", label: "Quick Actions", icon: Zap },
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   ] as const;
   const productionNav = [
@@ -133,6 +134,15 @@ function AuthedLayout() {
         )}
 
         <main className="flex-1 p-4 md:p-8 overflow-auto">
+          {isDeactivated && (
+            <div className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 text-destructive-foreground px-4 py-3 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 mt-0.5 text-destructive shrink-0" />
+              <div className="text-sm">
+                <div className="font-semibold text-destructive">Your account has been deactivated.</div>
+                <div className="text-destructive/90">You currently have read-only access. Contact an administrator to restore full access.</div>
+              </div>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

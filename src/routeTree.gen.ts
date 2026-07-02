@@ -19,6 +19,7 @@ import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedRecordsRouteImport } from './routes/_authenticated/records'
 import { Route as AuthenticatedRecordRouteImport } from './routes/_authenticated/record'
+import { Route as AuthenticatedQuickActionsRouteImport } from './routes/_authenticated/quick-actions'
 import { Route as AuthenticatedMonthlySheetRouteImport } from './routes/_authenticated/monthly-sheet'
 import { Route as AuthenticatedMonthlySalesSheetRouteImport } from './routes/_authenticated/monthly-sales-sheet'
 import { Route as AuthenticatedFamilyRouteImport } from './routes/_authenticated/family'
@@ -78,6 +79,12 @@ const AuthenticatedRecordRoute = AuthenticatedRecordRouteImport.update({
   path: '/record',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedQuickActionsRoute =
+  AuthenticatedQuickActionsRouteImport.update({
+    id: '/quick-actions',
+    path: '/quick-actions',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedMonthlySheetRoute =
   AuthenticatedMonthlySheetRouteImport.update({
     id: '/monthly-sheet',
@@ -131,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/family': typeof AuthenticatedFamilyRoute
   '/monthly-sales-sheet': typeof AuthenticatedMonthlySalesSheetRoute
   '/monthly-sheet': typeof AuthenticatedMonthlySheetRoute
+  '/quick-actions': typeof AuthenticatedQuickActionsRoute
   '/record': typeof AuthenticatedRecordRoute
   '/records': typeof AuthenticatedRecordsRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -150,6 +158,7 @@ export interface FileRoutesByTo {
   '/family': typeof AuthenticatedFamilyRoute
   '/monthly-sales-sheet': typeof AuthenticatedMonthlySalesSheetRoute
   '/monthly-sheet': typeof AuthenticatedMonthlySheetRoute
+  '/quick-actions': typeof AuthenticatedQuickActionsRoute
   '/record': typeof AuthenticatedRecordRoute
   '/records': typeof AuthenticatedRecordsRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -171,6 +180,7 @@ export interface FileRoutesById {
   '/_authenticated/family': typeof AuthenticatedFamilyRoute
   '/_authenticated/monthly-sales-sheet': typeof AuthenticatedMonthlySalesSheetRoute
   '/_authenticated/monthly-sheet': typeof AuthenticatedMonthlySheetRoute
+  '/_authenticated/quick-actions': typeof AuthenticatedQuickActionsRoute
   '/_authenticated/record': typeof AuthenticatedRecordRoute
   '/_authenticated/records': typeof AuthenticatedRecordsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | '/family'
     | '/monthly-sales-sheet'
     | '/monthly-sheet'
+    | '/quick-actions'
     | '/record'
     | '/records'
     | '/reports'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/family'
     | '/monthly-sales-sheet'
     | '/monthly-sheet'
+    | '/quick-actions'
     | '/record'
     | '/records'
     | '/reports'
@@ -231,6 +243,7 @@ export interface FileRouteTypes {
     | '/_authenticated/family'
     | '/_authenticated/monthly-sales-sheet'
     | '/_authenticated/monthly-sheet'
+    | '/_authenticated/quick-actions'
     | '/_authenticated/record'
     | '/_authenticated/records'
     | '/_authenticated/reports'
@@ -320,6 +333,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRecordRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/quick-actions': {
+      id: '/_authenticated/quick-actions'
+      path: '/quick-actions'
+      fullPath: '/quick-actions'
+      preLoaderRoute: typeof AuthenticatedQuickActionsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/monthly-sheet': {
       id: '/_authenticated/monthly-sheet'
       path: '/monthly-sheet'
@@ -399,6 +419,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedFamilyRoute: typeof AuthenticatedFamilyRoute
   AuthenticatedMonthlySalesSheetRoute: typeof AuthenticatedMonthlySalesSheetRoute
   AuthenticatedMonthlySheetRoute: typeof AuthenticatedMonthlySheetRoute
+  AuthenticatedQuickActionsRoute: typeof AuthenticatedQuickActionsRoute
   AuthenticatedRecordRoute: typeof AuthenticatedRecordRoute
   AuthenticatedRecordsRoute: typeof AuthenticatedRecordsRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -414,6 +435,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedFamilyRoute: AuthenticatedFamilyRoute,
   AuthenticatedMonthlySalesSheetRoute: AuthenticatedMonthlySalesSheetRoute,
   AuthenticatedMonthlySheetRoute: AuthenticatedMonthlySheetRoute,
+  AuthenticatedQuickActionsRoute: AuthenticatedQuickActionsRoute,
   AuthenticatedRecordRoute: AuthenticatedRecordRoute,
   AuthenticatedRecordsRoute: AuthenticatedRecordsRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
