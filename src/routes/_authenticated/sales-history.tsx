@@ -94,7 +94,7 @@ function SalesHistoryPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground border-b bg-muted/40">
-                <tr><th className="py-3 px-4">Date</th><th className="py-3 px-4">Sales</th><th className="py-3 px-4">Litres</th><th className="py-3 px-4">Revenue</th></tr>
+                <tr><th className="py-3 px-4">Date</th><th className="py-3 px-4">Customer Frequency</th><th className="py-3 px-4">Litres</th><th className="py-3 px-4">Revenue</th></tr>
               </thead>
               <tbody>
                 {daily.map(([d, v]) => (

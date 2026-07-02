@@ -6,12 +6,14 @@ export interface AuthState {
   session: Session | null;
   user: User | null;
   isAdmin: boolean;
+  isDeactivated: boolean;
   loading: boolean;
 }
 
 export function useAuth(): AuthState {
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isDeactivated, setIsDeactivated] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export function useAuth(): AuthState {
   useEffect(() => {
     if (!session?.user) {
       setIsAdmin(false);
+      setIsDeactivated(false);
       return;
     }
     supabase
@@ -37,7 +40,13 @@ export function useAuth(): AuthState {
       .eq("role", "admin")
       .maybeSingle()
       .then(({ data }) => setIsAdmin(!!data));
+    supabase
+      .from("profiles")
+      .select("status")
+      .eq("id", session.user.id)
+      .maybeSingle()
+      .then(({ data }) => setIsDeactivated(data?.status === "inactive"));
   }, [session?.user?.id]);
 
-  return { session, user: session?.user ?? null, isAdmin, loading };
+  return { session, user: session?.user ?? null, isAdmin, isDeactivated, loading };
 }

@@ -30,7 +30,7 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard" });
+      if (data.session) navigate({ to: "/quick-actions" });
     });
   }, [navigate]);
 
@@ -44,7 +44,7 @@ function AuthPage() {
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Welcome back");
-    navigate({ to: "/dashboard" });
+    navigate({ to: "/quick-actions" });
   }
 
   async function handleSignUp(e: React.FormEvent<HTMLFormElement>) {
@@ -62,7 +62,7 @@ function AuthPage() {
       email: parsed.data.email,
       password: parsed.data.password,
       options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
+        emailRedirectTo: `${window.location.origin}/quick-actions`,
         data: { full_name: parsed.data.fullName, phone_number: parsed.data.phone ?? "" },
       },
     });
