@@ -6,6 +6,7 @@ import { Milk, LayoutDashboard, ClipboardEdit, ListChecks, BarChart3, Users, Bee
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { initTheme } from "@/lib/theme";
+import { AIAssistant } from "@/components/ai-assistant";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -146,6 +147,7 @@ function AuthedLayout() {
           <Outlet />
         </main>
       </div>
+      <AIAssistant />
     </div>
   );
 }
