@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LayoutDashboard, CalendarDays, ClipboardEdit, ShoppingCart, ArrowRight } from "lucide-react";
@@ -19,13 +20,21 @@ const actions = [
 function QuickActions() {
   const { user } = useAuth();
   const name = (user?.user_metadata?.full_name as string | undefined)?.split(" ")[0];
+  const [now, setNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const dateStr = now.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const timeStr = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   return (
-    <div className="max-w-5xl mx-auto space-y-8 py-6">
+    <div className="max-w-5xl mx-auto space-y-8 py-6 animate-in fade-in duration-500">
       <div className="text-center space-y-2">
         <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
-          Welcome back{name ? `, ${name}` : ""}!
+          Welcome back{name ? `, ${name}` : ""}! 👋
         </h1>
         <p className="text-lg text-muted-foreground">What would you like to do today?</p>
+        <p className="text-sm text-muted-foreground">{dateStr} · {timeStr}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
