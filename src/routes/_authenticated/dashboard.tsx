@@ -154,7 +154,7 @@ function Dashboard() {
     { name: "Family", value: Math.max(0, familyTodayL) },
     { name: "Remaining", value: Math.max(0, remaining) },
   ].filter((d) => d.value > 0);
-  const PIE_COLORS = ["var(--primary)", "hsl(var(--accent-foreground))", "hsl(var(--muted-foreground))"];
+  const PIE_COLORS = ["var(--chart-1)", "var(--chart-3)", "var(--chart-4)"];
 
   // ===== Smart insights (this week) =====
   const insights = useMemo(() => {
