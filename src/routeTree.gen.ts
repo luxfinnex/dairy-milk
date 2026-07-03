@@ -13,6 +13,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiAiChatRouteImport } from './routes/api/ai-chat'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSalesHistoryRouteImport } from './routes/_authenticated/sales-history'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
@@ -46,6 +47,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAiChatRoute = ApiAiChatRouteImport.update({
+  id: '/api/ai-chat',
+  path: '/api/ai-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/sales': typeof AuthenticatedSalesRoute
   '/sales-history': typeof AuthenticatedSalesHistoryRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/ai-chat': typeof ApiAiChatRoute
   '/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
 }
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/sales': typeof AuthenticatedSalesRoute
   '/sales-history': typeof AuthenticatedSalesHistoryRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/ai-chat': typeof ApiAiChatRoute
   '/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
 }
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/sales-history': typeof AuthenticatedSalesHistoryRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/api/ai-chat': typeof ApiAiChatRoute
   '/_authenticated/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
 }
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/sales-history'
     | '/settings'
+    | '/api/ai-chat'
     | '/admin/cows'
     | '/admin/users'
   fileRoutesByTo: FileRoutesByTo
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/sales-history'
     | '/settings'
+    | '/api/ai-chat'
     | '/admin/cows'
     | '/admin/users'
   id:
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/_authenticated/sales'
     | '/_authenticated/sales-history'
     | '/_authenticated/settings'
+    | '/api/ai-chat'
     | '/_authenticated/admin/cows'
     | '/_authenticated/admin/users'
   fileRoutesById: FileRoutesById
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiAiChatRoute: typeof ApiAiChatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -289,6 +302,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ai-chat': {
+      id: '/api/ai-chat'
+      path: '/api/ai-chat'
+      fullPath: '/api/ai-chat'
+      preLoaderRoute: typeof ApiAiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/settings': {
@@ -453,6 +473,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiAiChatRoute: ApiAiChatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
