@@ -154,7 +154,7 @@ function Dashboard() {
     { name: "Family", value: Math.max(0, familyTodayL) },
     { name: "Remaining", value: Math.max(0, remaining) },
   ].filter((d) => d.value > 0);
-  const PIE_COLORS = ["hsl(var(--primary))", "hsl(var(--accent-foreground))", "hsl(var(--muted-foreground))"];
+  const PIE_COLORS = ["var(--primary)", "hsl(var(--accent-foreground))", "hsl(var(--muted-foreground))"];
 
   // ===== Smart insights (this week) =====
   const insights = useMemo(() => {
@@ -240,7 +240,7 @@ function Dashboard() {
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} unit=" L" />
                 <Tooltip />
-                <Line type="monotone" dataKey="litres" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="litres" stroke="var(--primary)" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -258,7 +258,7 @@ function Dashboard() {
                   <XAxis type="number" tick={{ fontSize: 11 }} unit=" L" />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={90} />
                   <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L`} />
-                  <Bar dataKey="litres" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="litres" fill="var(--primary)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -275,7 +275,7 @@ function Dashboard() {
                   <XAxis dataKey="period" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} unit=" L" />
                   <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L`} />
-                  <Bar dataKey="litres" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="litres" fill="var(--primary)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -292,7 +292,7 @@ function Dashboard() {
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} unit=" L" />
                   <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L`} />
-                  <Bar dataKey="litres" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="litres" fill="var(--primary)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -309,7 +309,7 @@ function Dashboard() {
                   <XAxis type="number" tick={{ fontSize: 11 }} unit=" L" />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={90} />
                   <Tooltip formatter={(v: any) => `${Number(v).toFixed(1)} L/day`} />
-                  <Bar dataKey="avg" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="avg" fill="var(--primary)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
