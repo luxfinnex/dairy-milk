@@ -26,6 +26,7 @@ function AuthedLayout() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
 
+  usePresence(user?.id);
   useEffect(() => { initTheme(); }, []);
 
   const generalNav = [
