@@ -110,6 +110,18 @@ function RootComponent() {
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);
 
+  useEffect(() => {
+    initOfflineSync();
+    void registerPWA();
+    const off = onUpdateAvailable(({ update }) => {
+      toast.info("A new version is available", {
+        duration: 12000,
+        action: { label: "Update", onClick: () => update() },
+      });
+    });
+    return () => { off(); };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
