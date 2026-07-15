@@ -46,6 +46,7 @@ function AuthedLayout() {
   ] as const;
   const otherNav = [
     { to: "/settings", label: "Settings", icon: SettingsIcon },
+    { to: "/about", label: "About", icon: Info },
   ] as const;
   const adminNav = [
     { to: "/admin/cows", label: "Cows", icon: Beef },
