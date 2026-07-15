@@ -129,6 +129,7 @@ function AuthedLayout() {
               <Menu className="h-5 w-5" />
             </Button>
           </div>
+        </header>
         {open && (
           <div className="md:hidden border-b bg-sidebar p-4">
             <NavLinks />
