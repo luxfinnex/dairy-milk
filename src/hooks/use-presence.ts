@@ -18,13 +18,14 @@ export function usePresence(userId: string | null | undefined) {
 
     async function markOnline(initial: boolean) {
       const now = new Date().toISOString();
-      const patch: Record<string, unknown> = {
-        is_online: true,
-        last_activity_at: now,
-        last_seen_at: now,
-        device,
-        browser,
-      };
+      const patch: {
+        is_online: boolean;
+        last_activity_at: string;
+        last_seen_at: string;
+        device: string;
+        browser: string;
+        last_login_at?: string;
+      } = { is_online: true, last_activity_at: now, last_seen_at: now, device, browser };
       if (initial && !loginRecordedRef.current) {
         patch.last_login_at = now;
         loginRecordedRef.current = true;
