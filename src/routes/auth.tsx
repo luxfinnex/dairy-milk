@@ -134,6 +134,7 @@ function AuthPage() {
             </Tabs>
           </CardContent>
         </Card>
+        <div className="mt-4 flex justify-center"><InstallButton variant="outline" /></div>
       </div>
     </div>
   );
