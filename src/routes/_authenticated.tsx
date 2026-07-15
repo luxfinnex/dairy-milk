@@ -53,6 +53,7 @@ function AuthedLayout() {
   const adminNav = [
     { to: "/admin/cows", label: "Cows", icon: Beef },
     { to: "/admin/users", label: "Users", icon: Users },
+    { to: "/admin/activity", label: "User Activity", icon: BarChart3 },
   ] as const;
 
   async function signOut() {
