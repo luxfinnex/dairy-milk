@@ -27,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 type Range = 7 | 30 | 90;
 
 function Dashboard() {
+  const { isAdmin } = useAuth();
   const [records, setRecords] = useState<MilkRecordRow[]>([]);
   const [cows, setCows] = useState<Cow[]>([]);
   const [salesAll, setSalesAll] = useState<any[]>([]);
