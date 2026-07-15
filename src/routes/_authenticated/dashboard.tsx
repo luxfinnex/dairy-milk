@@ -15,6 +15,7 @@ import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from "recharts";
+import { PWAStatusCard } from "@/components/pwa-status-card";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Family Dairy Farm" }] }),
@@ -195,6 +196,9 @@ function Dashboard() {
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
         <p className="text-muted-foreground">{today} · Price: {formatKES(price)} / L</p>
       </div>
+
+      <PWAStatusCard />
+
 
       {alerts.length > 0 && (
         <Card className="border-destructive/60 bg-destructive/5">
