@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { initTheme } from "@/lib/theme";
 import { AIAssistant } from "@/components/ai-assistant";
 import { SyncStatusPill } from "@/components/sync-status";
+import { usePresence } from "@/hooks/use-presence";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
