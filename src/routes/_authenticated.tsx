@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { initTheme } from "@/lib/theme";
 import { AIAssistant } from "@/components/ai-assistant";
+import { SyncStatusPill } from "@/components/sync-status";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -104,6 +105,7 @@ function AuthedLayout() {
           </div>
         </Link>
         <NavLinks />
+        <div className="px-3 pb-2"><SyncStatusPill /></div>
         <div className="mt-auto pt-4 border-t border-sidebar-border space-y-2">
           <div className="px-3 text-xs text-muted-foreground truncate">{user?.email}</div>
           <Button variant="ghost" className="w-full justify-start" onClick={signOut}>
@@ -121,9 +123,12 @@ function AuthedLayout() {
             </div>
             <span className="font-bold">Family Dairy</span>
           </Link>
-          <Button variant="ghost" size="icon" onClick={() => setOpen((v) => !v)}>
-            <Menu className="h-5 w-5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <SyncStatusPill />
+            <Button variant="ghost" size="icon" onClick={() => setOpen((v) => !v)}>
+              <Menu className="h-5 w-5" />
+            </Button>
+          </div>
         </header>
         {open && (
           <div className="md:hidden border-b bg-sidebar p-4">

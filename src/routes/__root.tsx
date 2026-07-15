@@ -13,6 +13,9 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { registerPWA, onUpdateAvailable } from "@/lib/pwa-register";
+import { initOfflineSync } from "@/lib/offline/queue";
+import { toast } from "sonner";
 
 function NotFoundComponent() {
   return (
@@ -64,8 +67,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: "Record and monitor milk production from your dairy cows." },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/3f3bd016-350f-4134-aebe-3badc985c3e7" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/3f3bd016-350f-4134-aebe-3badc985c3e7" },
+      { name: "theme-color", content: "#059669" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: "Family Dairy" },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "icon", type: "image/png", sizes: "192x192", href: "/pwa-192x192.png" },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -97,6 +109,18 @@ function RootComponent() {
     });
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);
+
+  useEffect(() => {
+    initOfflineSync();
+    void registerPWA();
+    const off = onUpdateAvailable(({ update }) => {
+      toast.info("A new version is available", {
+        duration: 12000,
+        action: { label: "Update", onClick: () => update() },
+      });
+    });
+    return () => { off(); };
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
