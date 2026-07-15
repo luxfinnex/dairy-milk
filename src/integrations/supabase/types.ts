@@ -153,28 +153,46 @@ export type Database = {
       }
       profiles: {
         Row: {
+          browser: string | null
           created_at: string
+          device: string | null
           email: string | null
           full_name: string | null
           id: string
+          is_online: boolean
+          last_activity_at: string | null
+          last_login_at: string | null
+          last_seen_at: string | null
           phone_number: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          browser?: string | null
           created_at?: string
+          device?: string | null
           email?: string | null
           full_name?: string | null
           id: string
+          is_online?: boolean
+          last_activity_at?: string | null
+          last_login_at?: string | null
+          last_seen_at?: string | null
           phone_number?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          browser?: string | null
           created_at?: string
+          device?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
+          is_online?: boolean
+          last_activity_at?: string | null
+          last_login_at?: string | null
+          last_seen_at?: string | null
           phone_number?: string | null
           status?: string
           updated_at?: string

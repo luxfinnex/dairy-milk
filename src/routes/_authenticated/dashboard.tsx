@@ -16,6 +16,8 @@ import {
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from "recharts";
 import { PWAStatusCard } from "@/components/pwa-status-card";
+import { ActiveUsersCard } from "@/components/active-users-card";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Family Dairy Farm" }] }),
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 type Range = 7 | 30 | 90;
 
 function Dashboard() {
+  const { isAdmin } = useAuth();
   const [records, setRecords] = useState<MilkRecordRow[]>([]);
   const [cows, setCows] = useState<Cow[]>([]);
   const [salesAll, setSalesAll] = useState<any[]>([]);
@@ -197,7 +200,12 @@ function Dashboard() {
         <p className="text-muted-foreground">{today} · Price: {formatKES(price)} / L</p>
       </div>
 
-      <PWAStatusCard />
+      <div className="grid gap-4 md:grid-cols-2">
+        <PWAStatusCard />
+        {isAdmin && <ActiveUsersCard />}
+      </div>
+
+
 
 
       {alerts.length > 0 && (

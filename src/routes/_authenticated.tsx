@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { initTheme } from "@/lib/theme";
 import { AIAssistant } from "@/components/ai-assistant";
 import { SyncStatusPill } from "@/components/sync-status";
+import { usePresence } from "@/hooks/use-presence";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -25,6 +26,7 @@ function AuthedLayout() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
 
+  usePresence(user?.id);
   useEffect(() => { initTheme(); }, []);
 
   const generalNav = [
@@ -51,6 +53,7 @@ function AuthedLayout() {
   const adminNav = [
     { to: "/admin/cows", label: "Cows", icon: Beef },
     { to: "/admin/users", label: "Users", icon: Users },
+    { to: "/admin/activity", label: "User Activity", icon: BarChart3 },
   ] as const;
 
   async function signOut() {
