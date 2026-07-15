@@ -16,6 +16,8 @@ import {
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from "recharts";
 import { PWAStatusCard } from "@/components/pwa-status-card";
+import { ActiveUsersCard } from "@/components/active-users-card";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Family Dairy Farm" }] }),
