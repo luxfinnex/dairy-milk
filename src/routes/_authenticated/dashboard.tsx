@@ -200,7 +200,12 @@ function Dashboard() {
         <p className="text-muted-foreground">{today} · Price: {formatKES(price)} / L</p>
       </div>
 
-      <PWAStatusCard />
+      <div className="grid gap-4 md:grid-cols-2">
+        <PWAStatusCard />
+        {isAdmin && <ActiveUsersCard />}
+      </div>
+
+
 
 
       {alerts.length > 0 && (
