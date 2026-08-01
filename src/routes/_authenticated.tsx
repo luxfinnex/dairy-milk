@@ -59,7 +59,7 @@ function AuthedLayout() {
 
   async function signOut() {
     await supabase.auth.signOut();
-    navigate({ to: "/auth" });
+    navigate({ to: "/auth", search: { next: "/quick-actions" } });
   }
 
   const Section = ({ title, items }: { title?: string; items: ReadonlyArray<{ to: string; label: string; icon: any }> }) => (
