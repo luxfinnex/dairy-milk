@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchCows, type Cow } from "@/lib/dairy";
+import { fetchActiveCows, type Cow } from "@/lib/dairy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +34,7 @@ function RecordPage() {
   const [savingM, setSavingM] = useState(false);
   const [savingE, setSavingE] = useState(false);
 
-  useEffect(() => { fetchCows().then(setCows); }, []);
+  useEffect(() => { fetchActiveCows().then(setCows); }, []);
 
   // Load existing record when cow+date changes so user sees current values
   useEffect(() => {

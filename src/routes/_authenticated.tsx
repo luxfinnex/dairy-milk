@@ -9,6 +9,7 @@ import { initTheme } from "@/lib/theme";
 import { AIAssistant } from "@/components/ai-assistant";
 import { SyncStatusPill } from "@/components/sync-status";
 import { usePresence } from "@/hooks/use-presence";
+import { BottomNav } from "@/components/bottom-nav";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -143,7 +144,7 @@ function AuthedLayout() {
           </div>
         )}
 
-        <main className="flex-1 p-4 md:p-8 overflow-auto">
+        <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8 overflow-auto">
           {isDeactivated && (
             <div className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 text-destructive-foreground px-4 py-3 flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 mt-0.5 text-destructive shrink-0" />
@@ -156,6 +157,7 @@ function AuthedLayout() {
           <Outlet />
         </main>
       </div>
+      <BottomNav />
       <AIAssistant />
     </div>
   );

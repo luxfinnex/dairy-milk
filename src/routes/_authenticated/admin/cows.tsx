@@ -9,6 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Trash2, Plus } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/admin/cows")({
   head: () => ({ meta: [{ title: "Manage Cows — Family Dairy Farm" }] }),
@@ -44,7 +49,6 @@ function AdminCows() {
     load();
   }
   async function remove(c: Cow) {
-    if (!confirm(`Remove ${c.name}?`)) return;
     const { error } = await supabase.from("cows").delete().eq("id", c.id);
     if (error) return toast.error(error.message);
     toast.success("Removed");
@@ -53,7 +57,7 @@ function AdminCows() {
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
-      <div><h1 className="text-3xl font-bold tracking-tight">Cows</h1><p className="text-muted-foreground">Add, deactivate, or remove cows.</p></div>
+      <div><h1 className="text-3xl font-bold tracking-tight">Cows</h1><p className="text-muted-foreground">Add, deactivate, or remove cows. Deactivated cows are hidden from milk entry, charts, averages and active-cow stats — their past records are kept.</p></div>
       <Card>
         <CardHeader><CardTitle>Add a cow</CardTitle><CardDescription>Pick a unique name.</CardDescription></CardHeader>
         <CardContent>
@@ -76,8 +80,23 @@ function AdminCows() {
                     <span className={`px-2 py-0.5 rounded-full text-xs ${c.status === "active" ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}`}>{c.status}</span>
                   </td>
                   <td className="py-3 px-4 flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => toggle(c)}>{c.status === "active" ? "Deactivate" : "Activate"}</Button>
-                    <Button size="icon" variant="ghost" onClick={() => remove(c)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    <Confirm
+                      title={c.status === "active" ? `Deactivate ${c.name}?` : `Activate ${c.name}?`}
+                      description={c.status === "active"
+                        ? "This cow will no longer appear in milk entry, dashboard charts, averages or active-cow stats. Existing records stay intact."
+                        : "This cow will appear again in milk entry, charts and active-cow stats."}
+                      action={c.status === "active" ? "Deactivate" : "Activate"}
+                      onConfirm={() => toggle(c)}
+                      trigger={<Button size="sm" variant="outline">{c.status === "active" ? "Deactivate" : "Activate"}</Button>}
+                    />
+                    <Confirm
+                      title={`Remove ${c.name}?`}
+                      description="This permanently deletes the cow. Production records linked to it may also be affected."
+                      action="Remove"
+                      destructive
+                      onConfirm={() => remove(c)}
+                      trigger={<Button size="icon" variant="ghost"><Trash2 className="h-4 w-4 text-destructive" /></Button>}
+                    />
                   </td>
                 </tr>
               ))}
@@ -86,5 +105,31 @@ function AdminCows() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function Confirm({ title, description, action, onConfirm, trigger, destructive }: {
+  title: string; description: string; action: string; onConfirm: () => void;
+  trigger: React.ReactNode; destructive?: boolean;
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className={destructive ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}
+            onClick={onConfirm}
+          >
+            {action}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

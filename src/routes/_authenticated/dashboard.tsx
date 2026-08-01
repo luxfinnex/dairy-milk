@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { fetchRecords, fetchCows, joinRecords, type Cow, type MilkRecordRow } from "@/lib/dairy";
+import { fetchRecords, fetchActiveCows, joinRecords, type Cow, type MilkRecordRow } from "@/lib/dairy";
 import { supabase } from "@/integrations/supabase/client";
 import { format, subDays, startOfMonth, subMonths } from "date-fns";
 import {
@@ -18,6 +18,7 @@ import {
 import { PWAStatusCard } from "@/components/pwa-status-card";
 import { ActiveUsersCard } from "@/components/active-users-card";
 import { useAuth } from "@/hooks/use-auth";
+import { motion } from "framer-motion";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Family Dairy Farm" }] }),
@@ -43,7 +44,7 @@ function Dashboard() {
     (async () => {
       const since = format(subDays(new Date(), 180), "yyyy-MM-dd");
       const [cs, rs, salesRes, famRes, custRes, setRes] = await Promise.all([
-        fetchCows(),
+        fetchActiveCows(),
         fetchRecords({ from: since }),
         supabase.from("sales").select("*").gte("sale_date", since),
         supabase.from("family_consumption").select("*").gte("consumption_date", since),
@@ -51,7 +52,9 @@ function Dashboard() {
         supabase.from("app_settings").select("milk_price_per_litre").eq("id", true).maybeSingle(),
       ]);
       setCows(cs);
-      setRecords(await joinRecords(rs));
+      const activeIds = new Set(cs.map((c) => c.id));
+      // Inactive cows are excluded from all charts, stats and averages.
+      setRecords((await joinRecords(rs)).filter((r) => activeIds.has(r.cow_id)));
       setSalesAll(salesRes.data ?? []);
       setFamilyAll(famRes.data ?? []);
       setCustomers(custRes.data ?? []);
@@ -195,10 +198,27 @@ function Dashboard() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">{today} · Price: {formatKES(price)} / L</p>
-      </div>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
+        className="rounded-2xl bg-[image:var(--gradient-primary)] p-6 text-primary-foreground shadow-[var(--shadow-elegant)]"
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
+          <div className="min-w-0">
+            <div className="text-xs uppercase tracking-widest opacity-90">Produced today</div>
+            <div className="mt-1 text-4xl font-black leading-none">{producedToday.toFixed(1)} <span className="text-2xl font-bold">L</span></div>
+            <div className="mt-2 text-sm opacity-90">{today} · {formatKES(price)} / L · {cows.length} active cows</div>
+          </div>
+          <div className="shrink-0 text-right">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-sm font-semibold">
+              {deltaDir === "up" ? <TrendingUp className="h-4 w-4" /> : deltaDir === "down" ? <TrendingDown className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
+              {deltaDir === "flat" ? "No change" : `${Math.abs(deltaPct).toFixed(1)}% vs yesterday`}
+            </div>
+            <div className="mt-2 text-sm opacity-90">Revenue {formatKES(revenueToday)}</div>
+          </div>
+        </div>
+      </motion.div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <PWAStatusCard />
@@ -417,7 +437,7 @@ function Dashboard() {
 
 function StatCard({ icon: Icon, label, value, sub, accent }: { icon: any; label: string; value: string; sub?: string; accent?: boolean }) {
   return (
-    <Card className={accent ? "bg-[image:var(--gradient-primary)] text-primary-foreground border-0 shadow-[var(--shadow-elegant)]" : ""}>
+    <Card className={accent ? "bg-[image:var(--gradient-primary)] text-primary-foreground border-0 shadow-[var(--shadow-elegant)]" : "card-premium"}>
       <CardContent className="pt-6">
         <div className="flex items-center justify-between">
           <div className="min-w-0">
