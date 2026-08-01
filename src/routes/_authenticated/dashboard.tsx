@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { fetchRecords, fetchCows, joinRecords, type Cow, type MilkRecordRow } from "@/lib/dairy";
+import { fetchRecords, fetchActiveCows, joinRecords, type Cow, type MilkRecordRow } from "@/lib/dairy";
 import { supabase } from "@/integrations/supabase/client";
 import { format, subDays, startOfMonth, subMonths } from "date-fns";
 import {
@@ -43,7 +43,7 @@ function Dashboard() {
     (async () => {
       const since = format(subDays(new Date(), 180), "yyyy-MM-dd");
       const [cs, rs, salesRes, famRes, custRes, setRes] = await Promise.all([
-        fetchCows(),
+        fetchActiveCows(),
         fetchRecords({ from: since }),
         supabase.from("sales").select("*").gte("sale_date", since),
         supabase.from("family_consumption").select("*").gte("consumption_date", since),
@@ -51,7 +51,9 @@ function Dashboard() {
         supabase.from("app_settings").select("milk_price_per_litre").eq("id", true).maybeSingle(),
       ]);
       setCows(cs);
-      setRecords(await joinRecords(rs));
+      const activeIds = new Set(cs.map((c) => c.id));
+      // Inactive cows are excluded from all charts, stats and averages.
+      setRecords((await joinRecords(rs)).filter((r) => activeIds.has(r.cow_id)));
       setSalesAll(salesRes.data ?? []);
       setFamilyAll(famRes.data ?? []);
       setCustomers(custRes.data ?? []);
