@@ -13,9 +13,9 @@ import { BottomNav } from "@/components/bottom-nav";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
+    if (error || !data.user) throw redirect({ to: "/auth", search: { next: location.href } });
     return { user: data.user };
   },
   component: AuthedLayout,
@@ -59,7 +59,7 @@ function AuthedLayout() {
 
   async function signOut() {
     await supabase.auth.signOut();
-    navigate({ to: "/auth" });
+    navigate({ to: "/auth", search: { next: "/quick-actions" } });
   }
 
   const Section = ({ title, items }: { title?: string; items: ReadonlyArray<{ to: string; label: string; icon: any }> }) => (
