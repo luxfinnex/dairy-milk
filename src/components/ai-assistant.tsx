@@ -74,7 +74,7 @@ export function AIAssistant() {
         aria-label="Open AI Assistant"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "fixed bottom-5 right-5 z-50 h-14 w-14 rounded-full shadow-lg flex items-center justify-center",
+          "fixed bottom-20 md:bottom-5 right-5 z-50 h-14 w-14 rounded-full shadow-lg flex items-center justify-center",
           "bg-[image:var(--gradient-primary)] text-primary-foreground hover:scale-105 transition-transform",
         )}
       >
@@ -84,7 +84,7 @@ export function AIAssistant() {
       {/* Chat window */}
       <div
         className={cn(
-          "fixed bottom-24 right-5 z-50 w-[min(92vw,400px)] h-[min(75vh,560px)] rounded-2xl border bg-card text-card-foreground shadow-2xl flex flex-col overflow-hidden origin-bottom-right transition-all",
+          "fixed bottom-40 md:bottom-24 right-5 z-50 w-[min(92vw,400px)] h-[min(75vh,560px)] rounded-2xl border bg-card text-card-foreground shadow-2xl flex flex-col overflow-hidden origin-bottom-right transition-all",
           open ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none",
         )}
       >
