@@ -19,6 +19,14 @@ export async function fetchCows(): Promise<Cow[]> {
   return data ?? [];
 }
 
+/** Only cows currently in production — used for entry forms, charts and stats. */
+export async function fetchActiveCows(): Promise<Cow[]> {
+  const { data, error } = await supabase.from("cows").select("*").eq("status", "active").order("name");
+  if (error) throw error;
+  return data ?? [];
+}
+
+
 export async function fetchRecords(opts?: { from?: string; to?: string; cowId?: string; userId?: string }) {
   let q = supabase.from("milk_records").select("*").order("record_date", { ascending: false }).limit(1000);
   if (opts?.from) q = q.gte("record_date", opts.from);
