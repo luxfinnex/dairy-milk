@@ -29,8 +29,10 @@ type Range = 7 | 30 | 90;
 
 function Dashboard() {
   const { isAdmin } = useAuth();
-  const [records, setRecords] = useState<MilkRecordRow[]>([]);
+  const [allRecords, setAllRecords] = useState<MilkRecordRow[]>([]);
+  const [activeIds, setActiveIds] = useState<Set<string>>(new Set());
   const [cows, setCows] = useState<Cow[]>([]);
+  const [includeArchived, setIncludeArchived] = useState(false);
   const [salesAll, setSalesAll] = useState<any[]>([]);
   const [familyAll, setFamilyAll] = useState<any[]>([]);
   const [customers, setCustomers] = useState<{ id: string; name: string }[]>([]);
@@ -52,9 +54,8 @@ function Dashboard() {
         supabase.from("app_settings").select("milk_price_per_litre").eq("id", true).maybeSingle(),
       ]);
       setCows(cs);
-      const activeIds = new Set(cs.map((c) => c.id));
-      // Inactive cows are excluded from all charts, stats and averages.
-      setRecords((await joinRecords(rs)).filter((r) => activeIds.has(r.cow_id)));
+      setActiveIds(new Set(cs.map((c) => c.id)));
+      setAllRecords(await joinRecords(rs));
       setSalesAll(salesRes.data ?? []);
       setFamilyAll(famRes.data ?? []);
       setCustomers(custRes.data ?? []);
@@ -62,6 +63,14 @@ function Dashboard() {
       setLoading(false);
     })();
   }, []);
+
+  // Archived cows are excluded from all charts, stats and averages unless the
+  // historical filter below is switched on.
+  const records = useMemo(
+    () => (includeArchived ? allRecords : allRecords.filter((r) => activeIds.has(r.cow_id))),
+    [allRecords, activeIds, includeArchived],
+  );
+
 
   // ===== Today figures =====
   const todayRecords = records.filter((r) => r.record_date === today);

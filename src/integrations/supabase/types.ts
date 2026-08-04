@@ -37,21 +37,39 @@ export type Database = {
       }
       cows: {
         Row: {
+          archive_notes: string | null
+          archive_reason: string | null
+          archived_at: string | null
+          buyer_name: string | null
+          cause: string | null
           created_at: string
           id: string
           name: string
+          sale_price: number | null
           status: string
         }
         Insert: {
+          archive_notes?: string | null
+          archive_reason?: string | null
+          archived_at?: string | null
+          buyer_name?: string | null
+          cause?: string | null
           created_at?: string
           id?: string
           name: string
+          sale_price?: number | null
           status?: string
         }
         Update: {
+          archive_notes?: string | null
+          archive_reason?: string | null
+          archived_at?: string | null
+          buyer_name?: string | null
+          cause?: string | null
           created_at?: string
           id?: string
           name?: string
+          sale_price?: number | null
           status?: string
         }
         Relationships: []
@@ -117,6 +135,7 @@ export type Database = {
           entered_by: string
           evening_milk: number
           id: string
+          midday_milk: number
           morning_milk: number
           record_date: string
           total_milk: number | null
@@ -127,6 +146,7 @@ export type Database = {
           entered_by: string
           evening_milk?: number
           id?: string
+          midday_milk?: number
           morning_milk?: number
           record_date: string
           total_milk?: number | null
@@ -137,6 +157,7 @@ export type Database = {
           entered_by?: string
           evening_milk?: number
           id?: string
+          midday_milk?: number
           morning_milk?: number
           record_date?: string
           total_milk?: number | null
