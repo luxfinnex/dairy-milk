@@ -123,7 +123,9 @@ function RecordsPage() {
                     <td className="py-2 px-4">{r.record_date}</td>
                     <td className="py-2 px-4 font-medium">{r.cow_name}</td>
                     <td className="py-2 px-4">{Number(r.morning_milk).toFixed(1)} L</td>
+                    <td className="py-2 px-4">{Number(r.midday_milk ?? 0).toFixed(1)} L</td>
                     <td className="py-2 px-4">{Number(r.evening_milk).toFixed(1)} L</td>
+
                     <td className="py-2 px-4 font-semibold text-primary">{Number(r.total_milk).toFixed(1)} L</td>
                     <td className="py-2 px-4">{r.entered_by_name}</td>
                     {isAdmin && (
