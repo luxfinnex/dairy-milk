@@ -133,7 +133,7 @@ function RecordsPage() {
                     )}
                   </tr>
                 ))}
-                {!loading && filtered.length === 0 && <tr><td colSpan={isAdmin ? 7 : 6} className="py-12 text-center text-muted-foreground">No records found.</td></tr>}
+                {!loading && filtered.length === 0 && <tr><td colSpan={isAdmin ? 8 : 7} className="py-12 text-center text-muted-foreground">No records found.</td></tr>}
               </tbody>
             </table>
           </div>
