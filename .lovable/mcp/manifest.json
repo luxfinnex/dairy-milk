@@ -104,6 +104,11 @@
               "type": "number",
               "minimum": 0
             },
+            "midday_milk": {
+              "description": "Optional midday litres; defaults to 0.",
+              "type": "number",
+              "minimum": 0
+            },
             "evening_milk": {
               "type": "number",
               "minimum": 0

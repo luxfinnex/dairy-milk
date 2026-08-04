@@ -40,15 +40,16 @@ function MonthlySheet() {
   }, [month, daysInMonth]);
 
   const grid = useMemo(() => {
-    const g: Record<string, Record<number, { m: number; e: number }>> = {};
+    const g: Record<string, Record<number, { m: number; d: number; e: number }>> = {};
     for (const c of cows) {
       g[c.id] = {};
-      for (const d of days) g[c.id][d] = { m: 0, e: 0 };
+      for (const d of days) g[c.id][d] = { m: 0, d: 0, e: 0 };
     }
     for (const r of records) {
       const d = Number(r.record_date.slice(-2));
       if (!g[r.cow_id]) continue;
       g[r.cow_id][d].m += Number(r.morning_milk);
+      g[r.cow_id][d].d += Number(r.midday_milk ?? 0);
       g[r.cow_id][d].e += Number(r.evening_milk);
     }
     return g;
@@ -60,17 +61,18 @@ function MonthlySheet() {
     let t = 0;
     for (const d of days) {
       const v = grid[cowId]?.[d];
-      if (v) t += v.m + v.e;
+      if (v) t += v.m + v.d + v.e;
     }
     return t;
   };
   const dayTotals = (d: number) => {
-    let m = 0, e = 0;
+    let m = 0, mid = 0, e = 0;
     for (const c of cows) {
       m += grid[c.id]?.[d]?.m ?? 0;
+      mid += grid[c.id]?.[d]?.d ?? 0;
       e += grid[c.id]?.[d]?.e ?? 0;
     }
-    return { m, e, total: m + e };
+    return { m, e, total: m + mid + e };
   };
   const monthlyGrandTotal = cows.reduce((s, c) => s + cowMonthlyTotal(c.id), 0);
   const generated = format(new Date(), "yyyy-MM-dd HH:mm");
@@ -106,7 +108,7 @@ function MonthlySheet() {
     const body: any[] = cows.map((c) => {
       const row: any[] = [{ content: c.name, styles: { fontStyle: "bold", halign: "left" } }];
       for (const d of days) {
-        const v = grid[c.id]?.[d] ?? { m: 0, e: 0 };
+        const v = grid[c.id]?.[d] ?? { m: 0, d: 0, e: 0 };
         row.push({ content: fmt(v.m), styles: { textColor: GREEN } });
         row.push({ content: fmt(v.e), styles: { textColor: [0, 0, 0] } });
       }
@@ -231,7 +233,7 @@ function MonthlySheet() {
                       <tr key={c.id} style={{ backgroundColor: rowBg }}>
                         <td className="text-left font-semibold" style={{ position: "sticky", left: 0, zIndex: 10, backgroundColor: rowBg, boxShadow: "2px 0 4px -2px rgba(0,0,0,0.3)" }}>{c.name}</td>
                         {days.map((d) => {
-                          const v = grid[c.id]?.[d] ?? { m: 0, e: 0 };
+                          const v = grid[c.id]?.[d] ?? { m: 0, d: 0, e: 0 };
                           return (
                             <Fragment key={d}>
                               <td style={{ color: "#15803d" }}>{fmt(v.m)}</td>
