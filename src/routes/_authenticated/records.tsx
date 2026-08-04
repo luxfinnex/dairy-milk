@@ -53,18 +53,19 @@ function RecordsPage() {
 
   function exportXlsx() {
     exportToExcel(
-      filtered.map((r) => ({ Date: r.record_date, Cow: r.cow_name, Morning_L: r.morning_milk, Evening_L: r.evening_milk, Total_L: r.total_milk, Entered_By: r.entered_by_name })),
+      filtered.map((r) => ({ Date: r.record_date, Cow: r.cow_name, Morning_L: r.morning_milk, Midday_L: r.midday_milk ?? 0, Evening_L: r.evening_milk, Total_L: r.total_milk, Entered_By: r.entered_by_name })),
       "milk-records",
     );
   }
   function exportPdf() {
     exportToPDF(
       "Milk Records",
-      ["Date", "Cow", "Morning (L)", "Evening (L)", "Total (L)", "By"],
-      filtered.map((r) => [r.record_date, r.cow_name, Number(r.morning_milk).toFixed(1), Number(r.evening_milk).toFixed(1), Number(r.total_milk).toFixed(1), r.entered_by_name]),
+      ["Date", "Cow", "Morning (L)", "Midday (L)", "Evening (L)", "Total (L)", "By"],
+      filtered.map((r) => [r.record_date, r.cow_name, Number(r.morning_milk).toFixed(1), Number(r.midday_milk ?? 0).toFixed(1), Number(r.evening_milk).toFixed(1), Number(r.total_milk).toFixed(1), r.entered_by_name]),
       "milk-records",
     );
   }
+
 
   const grandTotal = filtered.reduce((s, r) => s + Number(r.total_milk), 0);
 
