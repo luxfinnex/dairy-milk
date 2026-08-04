@@ -229,6 +229,18 @@ function Dashboard() {
         </div>
       </motion.div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+        <div className="text-sm">
+          <div className="font-medium">{includeArchived ? "Showing active + archived cows" : "Showing active cows only"}</div>
+          <div className="text-xs text-muted-foreground">Include archived cows to review full historical production.</div>
+        </div>
+        <Button variant={includeArchived ? "default" : "outline"} size="sm" onClick={() => setIncludeArchived((v) => !v)}>
+          {includeArchived ? "Active cows only" : "Include archived cows"}
+        </Button>
+      </div>
+
+
+
       <div className="grid gap-4 md:grid-cols-2">
         <PWAStatusCard />
         {isAdmin && <ActiveUsersCard />}
