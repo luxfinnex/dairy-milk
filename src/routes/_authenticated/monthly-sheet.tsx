@@ -169,6 +169,7 @@ function MonthlySheet() {
     doc.setTextColor(0, 0, 0);
     doc.text(`Total Cows: ${cows.length}`, 8, finalY + 5);
     doc.text(`Monthly Grand Total: ${monthlyGrandTotal.toFixed(1)} L`, 8, finalY + 10);
+    doc.text("Totals include optional midday milk.", 8, finalY + 15);
 
     doc.save(`milk-sheet-${month}.pdf`);
   }
@@ -277,6 +278,7 @@ function MonthlySheet() {
               <div className="text-xs grid grid-cols-2 gap-2 max-w-md">
                 <div><strong>Total Cows:</strong> {cows.length}</div>
                 <div><strong>Monthly Grand Total:</strong> {monthlyGrandTotal.toFixed(1)} L</div>
+                <div className="col-span-2 text-[10px] text-neutral-600">Totals include optional midday milk.</div>
               </div>
             </div>
           </div>
