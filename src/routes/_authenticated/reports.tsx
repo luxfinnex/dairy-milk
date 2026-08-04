@@ -64,7 +64,7 @@ function PeriodReport({ title, rows }: { title: string; rows: MilkRecordRow[] })
       </CardHeader>
       <CardContent className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-muted-foreground border-b"><tr><th className="py-2 pr-4">Date</th><th className="py-2 pr-4">Cow</th><th className="py-2 pr-4">Morning</th><th className="py-2 pr-4">Evening</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">By</th></tr></thead>
+          <thead className="text-left text-muted-foreground border-b"><tr><th className="py-2 pr-4">Date</th><th className="py-2 pr-4">Cow</th><th className="py-2 pr-4">Morning</th><th className="py-2 pr-4">Midday</th><th className="py-2 pr-4">Evening</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">By</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-b last:border-0"><td className="py-2 pr-4">{r.record_date}</td><td className="py-2 pr-4">{r.cow_name}</td><td className="py-2 pr-4">{Number(r.morning_milk).toFixed(1)}</td><td className="py-2 pr-4">{Number(r.midday_milk ?? 0).toFixed(1)}</td><td className="py-2 pr-4">{Number(r.evening_milk).toFixed(1)}</td><td className="py-2 pr-4 font-semibold text-primary">{Number(r.total_milk).toFixed(1)}</td><td className="py-2 pr-4">{r.entered_by_name}</td></tr>
