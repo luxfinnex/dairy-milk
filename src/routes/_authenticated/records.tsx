@@ -109,7 +109,9 @@ function RecordsPage() {
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Cow</th>
                   <th className="py-3 px-4">Morning</th>
+                  <th className="py-3 px-4">Midday</th>
                   <th className="py-3 px-4">Evening</th>
+
                   <th className="py-3 px-4">Total</th>
                   <th className="py-3 px-4">Entered by</th>
                   {isAdmin && <th className="py-3 px-4 w-12" />}
