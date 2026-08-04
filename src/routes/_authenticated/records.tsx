@@ -53,18 +53,19 @@ function RecordsPage() {
 
   function exportXlsx() {
     exportToExcel(
-      filtered.map((r) => ({ Date: r.record_date, Cow: r.cow_name, Morning_L: r.morning_milk, Evening_L: r.evening_milk, Total_L: r.total_milk, Entered_By: r.entered_by_name })),
+      filtered.map((r) => ({ Date: r.record_date, Cow: r.cow_name, Morning_L: r.morning_milk, Midday_L: r.midday_milk ?? 0, Evening_L: r.evening_milk, Total_L: r.total_milk, Entered_By: r.entered_by_name })),
       "milk-records",
     );
   }
   function exportPdf() {
     exportToPDF(
       "Milk Records",
-      ["Date", "Cow", "Morning (L)", "Evening (L)", "Total (L)", "By"],
-      filtered.map((r) => [r.record_date, r.cow_name, Number(r.morning_milk).toFixed(1), Number(r.evening_milk).toFixed(1), Number(r.total_milk).toFixed(1), r.entered_by_name]),
+      ["Date", "Cow", "Morning (L)", "Midday (L)", "Evening (L)", "Total (L)", "By"],
+      filtered.map((r) => [r.record_date, r.cow_name, Number(r.morning_milk).toFixed(1), Number(r.midday_milk ?? 0).toFixed(1), Number(r.evening_milk).toFixed(1), Number(r.total_milk).toFixed(1), r.entered_by_name]),
       "milk-records",
     );
   }
+
 
   const grandTotal = filtered.reduce((s, r) => s + Number(r.total_milk), 0);
 
@@ -108,7 +109,9 @@ function RecordsPage() {
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Cow</th>
                   <th className="py-3 px-4">Morning</th>
+                  <th className="py-3 px-4">Midday</th>
                   <th className="py-3 px-4">Evening</th>
+
                   <th className="py-3 px-4">Total</th>
                   <th className="py-3 px-4">Entered by</th>
                   {isAdmin && <th className="py-3 px-4 w-12" />}
@@ -120,7 +123,9 @@ function RecordsPage() {
                     <td className="py-2 px-4">{r.record_date}</td>
                     <td className="py-2 px-4 font-medium">{r.cow_name}</td>
                     <td className="py-2 px-4">{Number(r.morning_milk).toFixed(1)} L</td>
+                    <td className="py-2 px-4">{Number(r.midday_milk ?? 0).toFixed(1)} L</td>
                     <td className="py-2 px-4">{Number(r.evening_milk).toFixed(1)} L</td>
+
                     <td className="py-2 px-4 font-semibold text-primary">{Number(r.total_milk).toFixed(1)} L</td>
                     <td className="py-2 px-4">{r.entered_by_name}</td>
                     {isAdmin && (
@@ -128,7 +133,7 @@ function RecordsPage() {
                     )}
                   </tr>
                 ))}
-                {!loading && filtered.length === 0 && <tr><td colSpan={isAdmin ? 7 : 6} className="py-12 text-center text-muted-foreground">No records found.</td></tr>}
+                {!loading && filtered.length === 0 && <tr><td colSpan={isAdmin ? 8 : 7} className="py-12 text-center text-muted-foreground">No records found.</td></tr>}
               </tbody>
             </table>
           </div>

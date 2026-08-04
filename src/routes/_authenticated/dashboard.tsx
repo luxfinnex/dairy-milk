@@ -29,8 +29,10 @@ type Range = 7 | 30 | 90;
 
 function Dashboard() {
   const { isAdmin } = useAuth();
-  const [records, setRecords] = useState<MilkRecordRow[]>([]);
+  const [allRecords, setAllRecords] = useState<MilkRecordRow[]>([]);
+  const [activeIds, setActiveIds] = useState<Set<string>>(new Set());
   const [cows, setCows] = useState<Cow[]>([]);
+  const [includeArchived, setIncludeArchived] = useState(false);
   const [salesAll, setSalesAll] = useState<any[]>([]);
   const [familyAll, setFamilyAll] = useState<any[]>([]);
   const [customers, setCustomers] = useState<{ id: string; name: string }[]>([]);
@@ -52,9 +54,8 @@ function Dashboard() {
         supabase.from("app_settings").select("milk_price_per_litre").eq("id", true).maybeSingle(),
       ]);
       setCows(cs);
-      const activeIds = new Set(cs.map((c) => c.id));
-      // Inactive cows are excluded from all charts, stats and averages.
-      setRecords((await joinRecords(rs)).filter((r) => activeIds.has(r.cow_id)));
+      setActiveIds(new Set(cs.map((c) => c.id)));
+      setAllRecords(await joinRecords(rs));
       setSalesAll(salesRes.data ?? []);
       setFamilyAll(famRes.data ?? []);
       setCustomers(custRes.data ?? []);
@@ -62,6 +63,14 @@ function Dashboard() {
       setLoading(false);
     })();
   }, []);
+
+  // Archived cows are excluded from all charts, stats and averages unless the
+  // historical filter below is switched on.
+  const records = useMemo(
+    () => (includeArchived ? allRecords : allRecords.filter((r) => activeIds.has(r.cow_id))),
+    [allRecords, activeIds, includeArchived],
+  );
+
 
   // ===== Today figures =====
   const todayRecords = records.filter((r) => r.record_date === today);
@@ -219,6 +228,18 @@ function Dashboard() {
           </div>
         </div>
       </motion.div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+        <div className="text-sm">
+          <div className="font-medium">{includeArchived ? "Showing active + archived cows" : "Showing active cows only"}</div>
+          <div className="text-xs text-muted-foreground">Include archived cows to review full historical production.</div>
+        </div>
+        <Button variant={includeArchived ? "default" : "outline"} size="sm" onClick={() => setIncludeArchived((v) => !v)}>
+          {includeArchived ? "Active cows only" : "Include archived cows"}
+        </Button>
+      </div>
+
+
 
       <div className="grid gap-4 md:grid-cols-2">
         <PWAStatusCard />
@@ -413,13 +434,14 @@ function Dashboard() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground border-b">
-                <tr><th className="py-2 pr-4">Cow</th><th className="py-2 pr-4">Morning</th><th className="py-2 pr-4">Evening</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">By</th></tr>
+                <tr><th className="py-2 pr-4">Cow</th><th className="py-2 pr-4">Morning</th><th className="py-2 pr-4">Midday</th><th className="py-2 pr-4">Evening</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">By</th></tr>
               </thead>
               <tbody>
                 {todayRecords.map((r) => (
                   <tr key={r.id} className="border-b last:border-0">
                     <td className="py-2 pr-4 font-medium">{r.cow_name}</td>
                     <td className="py-2 pr-4">{Number(r.morning_milk).toFixed(1)} L</td>
+                    <td className="py-2 pr-4">{Number(r.midday_milk ?? 0).toFixed(1)} L</td>
                     <td className="py-2 pr-4">{Number(r.evening_milk).toFixed(1)} L</td>
                     <td className="py-2 pr-4 font-semibold text-primary">{Number(r.total_milk).toFixed(1)} L</td>
                     <td className="py-2 pr-4">{r.entered_by_name}</td>

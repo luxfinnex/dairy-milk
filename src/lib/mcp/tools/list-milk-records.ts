@@ -16,7 +16,7 @@ export default defineTool({
     const guard = requireAuth(ctx); if (guard) return guard;
     let q = supabaseForUser(ctx)
       .from("milk_records")
-      .select("id,cow_id,record_date,morning_milk,evening_milk,total_milk")
+      .select("id,cow_id,record_date,morning_milk,midday_milk,evening_milk,total_milk")
       .gte("record_date", from).lte("record_date", to)
       .order("record_date", { ascending: false });
     if (cow_id) q = q.eq("cow_id", cow_id);

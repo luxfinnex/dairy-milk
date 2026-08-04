@@ -33,12 +33,12 @@ function FamilyPage() {
     setLoading(true);
     const [{ data, error }, { data: prod }, { data: sold }] = await Promise.all([
       supabase.from("family_consumption").select("*").order("consumption_date", { ascending: false }).limit(500),
-      supabase.from("milk_records").select("morning_milk,evening_milk").eq("record_date", today),
+      supabase.from("milk_records").select("morning_milk,midday_milk,evening_milk").eq("record_date", today),
       supabase.from("sales").select("litres").eq("sale_date", today),
     ]);
     if (error) toast.error(error.message);
     setRows((data ?? []) as Row[]);
-    setProducedToday((prod ?? []).reduce((a: number, r: any) => a + Number(r.morning_milk ?? 0) + Number(r.evening_milk ?? 0), 0));
+    setProducedToday((prod ?? []).reduce((a: number, r: any) => a + Number(r.morning_milk ?? 0) + Number(r.midday_milk ?? 0) + Number(r.evening_milk ?? 0), 0));
     setSoldToday((sold ?? []).reduce((a: number, r: any) => a + Number(r.litres ?? 0), 0));
     setLoading(false);
   }

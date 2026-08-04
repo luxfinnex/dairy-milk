@@ -58,16 +58,16 @@ function PeriodReport({ title, rows }: { title: string; rows: MilkRecordRow[] })
       <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-2">
         <div><CardTitle>{title}</CardTitle><p className="text-sm text-muted-foreground mt-1">{rows.length} records · {total.toFixed(1)} L</p></div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => exportToExcel(rows.map((r) => ({ Date: r.record_date, Cow: r.cow_name, Morning_L: r.morning_milk, Evening_L: r.evening_milk, Total_L: r.total_milk, By: r.entered_by_name })), title.replace(/\W+/g, "-"))}><FileSpreadsheet className="h-4 w-4 mr-2" />Excel</Button>
-          <Button variant="outline" size="sm" onClick={() => exportToPDF(title, ["Date","Cow","Morning","Evening","Total","By"], rows.map((r) => [r.record_date, r.cow_name, Number(r.morning_milk).toFixed(1), Number(r.evening_milk).toFixed(1), Number(r.total_milk).toFixed(1), r.entered_by_name]), title.replace(/\W+/g, "-"))}><FileText className="h-4 w-4 mr-2" />PDF</Button>
+          <Button variant="outline" size="sm" onClick={() => exportToExcel(rows.map((r) => ({ Date: r.record_date, Cow: r.cow_name, Morning_L: r.morning_milk, Midday_L: r.midday_milk ?? 0, Evening_L: r.evening_milk, Total_L: r.total_milk, By: r.entered_by_name })), title.replace(/\W+/g, "-"))}><FileSpreadsheet className="h-4 w-4 mr-2" />Excel</Button>
+          <Button variant="outline" size="sm" onClick={() => exportToPDF(title, ["Date","Cow","Morning","Midday","Evening","Total","By"], rows.map((r) => [r.record_date, r.cow_name, Number(r.morning_milk).toFixed(1), Number(r.midday_milk ?? 0).toFixed(1), Number(r.evening_milk).toFixed(1), Number(r.total_milk).toFixed(1), r.entered_by_name]), title.replace(/\W+/g, "-"))}><FileText className="h-4 w-4 mr-2" />PDF</Button>
         </div>
       </CardHeader>
       <CardContent className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-muted-foreground border-b"><tr><th className="py-2 pr-4">Date</th><th className="py-2 pr-4">Cow</th><th className="py-2 pr-4">Morning</th><th className="py-2 pr-4">Evening</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">By</th></tr></thead>
+          <thead className="text-left text-muted-foreground border-b"><tr><th className="py-2 pr-4">Date</th><th className="py-2 pr-4">Cow</th><th className="py-2 pr-4">Morning</th><th className="py-2 pr-4">Midday</th><th className="py-2 pr-4">Evening</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">By</th></tr></thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-b last:border-0"><td className="py-2 pr-4">{r.record_date}</td><td className="py-2 pr-4">{r.cow_name}</td><td className="py-2 pr-4">{Number(r.morning_milk).toFixed(1)}</td><td className="py-2 pr-4">{Number(r.evening_milk).toFixed(1)}</td><td className="py-2 pr-4 font-semibold text-primary">{Number(r.total_milk).toFixed(1)}</td><td className="py-2 pr-4">{r.entered_by_name}</td></tr>
+              <tr key={r.id} className="border-b last:border-0"><td className="py-2 pr-4">{r.record_date}</td><td className="py-2 pr-4">{r.cow_name}</td><td className="py-2 pr-4">{Number(r.morning_milk).toFixed(1)}</td><td className="py-2 pr-4">{Number(r.midday_milk ?? 0).toFixed(1)}</td><td className="py-2 pr-4">{Number(r.evening_milk).toFixed(1)}</td><td className="py-2 pr-4 font-semibold text-primary">{Number(r.total_milk).toFixed(1)}</td><td className="py-2 pr-4">{r.entered_by_name}</td></tr>
             ))}
             {rows.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No records.</td></tr>}
           </tbody>
