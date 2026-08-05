@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { fetchRecords, joinRecords, type MilkRecordRow } from "@/lib/dairy";
+import { fetchActiveCows, fetchRecords, joinRecords, type MilkRecordRow } from "@/lib/dairy";
 import { format, startOfWeek, startOfMonth } from "date-fns";
 import { exportToExcel, exportToPDF } from "@/lib/export";
 import { FileSpreadsheet, FileText } from "lucide-react";
@@ -15,7 +15,14 @@ export const Route = createFileRoute("/_authenticated/reports")({
 
 function Reports() {
   const [records, setRecords] = useState<MilkRecordRow[]>([]);
-  useEffect(() => { (async () => setRecords(await joinRecords(await fetchRecords())))(); }, []);
+  useEffect(() => {
+    (async () => {
+      // Reports cover active cows only; archived cows keep their history in the archive section.
+      const [cows, rows] = await Promise.all([fetchActiveCows(), fetchRecords()]);
+      const activeIds = new Set(cows.map((c) => c.id));
+      setRecords(await joinRecords(rows.filter((r) => activeIds.has(r.cow_id))));
+    })();
+  }, []);
 
   const today = format(new Date(), "yyyy-MM-dd");
   const wkStart = format(startOfWeek(new Date(), { weekStartsOn: 1 }), "yyyy-MM-dd");
