@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { fetchCows, fetchRecords, type Cow, type MilkRecord } from "@/lib/dairy";
+import { fetchActiveCows, fetchRecords, type Cow, type MilkRecord } from "@/lib/dairy";
 import { format } from "date-fns";
 import { FileText, Printer } from "lucide-react";
 import jsPDF from "jspdf";
@@ -33,24 +33,24 @@ function MonthlySheet() {
     (async () => {
       const from = `${month}-01`;
       const to = `${month}-${String(daysInMonth).padStart(2, "0")}`;
-      const [cs, rs] = await Promise.all([fetchCows(), fetchRecords({ from, to })]);
+      const [cs, rs] = await Promise.all([fetchActiveCows(), fetchRecords({ from, to })]);
       setCows(cs);
       setRecords(rs);
     })();
   }, [month, daysInMonth]);
 
+  // Monthly sheets show only Morning and Evening; midday litres are merged into Evening.
   const grid = useMemo(() => {
-    const g: Record<string, Record<number, { m: number; d: number; e: number }>> = {};
+    const g: Record<string, Record<number, { m: number; e: number }>> = {};
     for (const c of cows) {
       g[c.id] = {};
-      for (const d of days) g[c.id][d] = { m: 0, d: 0, e: 0 };
+      for (const d of days) g[c.id][d] = { m: 0, e: 0 };
     }
     for (const r of records) {
       const d = Number(r.record_date.slice(-2));
       if (!g[r.cow_id]) continue;
       g[r.cow_id][d].m += Number(r.morning_milk);
-      g[r.cow_id][d].d += Number(r.midday_milk ?? 0);
-      g[r.cow_id][d].e += Number(r.evening_milk);
+      g[r.cow_id][d].e += Number(r.evening_milk) + Number(r.midday_milk ?? 0);
     }
     return g;
   }, [cows, records, days]);
@@ -61,18 +61,17 @@ function MonthlySheet() {
     let t = 0;
     for (const d of days) {
       const v = grid[cowId]?.[d];
-      if (v) t += v.m + v.d + v.e;
+      if (v) t += v.m + v.e;
     }
     return t;
   };
   const dayTotals = (d: number) => {
-    let m = 0, mid = 0, e = 0;
+    let m = 0, e = 0;
     for (const c of cows) {
       m += grid[c.id]?.[d]?.m ?? 0;
-      mid += grid[c.id]?.[d]?.d ?? 0;
       e += grid[c.id]?.[d]?.e ?? 0;
     }
-    return { m, e, total: m + mid + e };
+    return { m, e, total: m + e };
   };
   const monthlyGrandTotal = cows.reduce((s, c) => s + cowMonthlyTotal(c.id), 0);
   const generated = format(new Date(), "yyyy-MM-dd HH:mm");
@@ -108,7 +107,7 @@ function MonthlySheet() {
     const body: any[] = cows.map((c) => {
       const row: any[] = [{ content: c.name, styles: { fontStyle: "bold", halign: "left" } }];
       for (const d of days) {
-        const v = grid[c.id]?.[d] ?? { m: 0, d: 0, e: 0 };
+        const v = grid[c.id]?.[d] ?? { m: 0, e: 0 };
         row.push({ content: fmt(v.m), styles: { textColor: GREEN } });
         row.push({ content: fmt(v.e), styles: { textColor: [0, 0, 0] } });
       }
@@ -169,7 +168,7 @@ function MonthlySheet() {
     doc.setTextColor(0, 0, 0);
     doc.text(`Total Cows: ${cows.length}`, 8, finalY + 5);
     doc.text(`Monthly Grand Total: ${monthlyGrandTotal.toFixed(1)} L`, 8, finalY + 10);
-    doc.text("Totals include optional midday milk.", 8, finalY + 15);
+    doc.text("Evening column includes any midday milk recorded. Active cows only.", 8, finalY + 15);
 
     doc.save(`milk-sheet-${month}.pdf`);
   }
@@ -234,7 +233,7 @@ function MonthlySheet() {
                       <tr key={c.id} style={{ backgroundColor: rowBg }}>
                         <td className="text-left font-semibold" style={{ position: "sticky", left: 0, zIndex: 10, backgroundColor: rowBg, boxShadow: "2px 0 4px -2px rgba(0,0,0,0.3)" }}>{c.name}</td>
                         {days.map((d) => {
-                          const v = grid[c.id]?.[d] ?? { m: 0, d: 0, e: 0 };
+                          const v = grid[c.id]?.[d] ?? { m: 0, e: 0 };
                           return (
                             <Fragment key={d}>
                               <td style={{ color: "#15803d" }}>{fmt(v.m)}</td>
@@ -278,7 +277,7 @@ function MonthlySheet() {
               <div className="text-xs grid grid-cols-2 gap-2 max-w-md">
                 <div><strong>Total Cows:</strong> {cows.length}</div>
                 <div><strong>Monthly Grand Total:</strong> {monthlyGrandTotal.toFixed(1)} L</div>
-                <div className="col-span-2 text-[10px] text-neutral-600">Totals include optional midday milk.</div>
+                <div className="col-span-2 text-[10px] text-neutral-600">Evening column includes any midday milk recorded. Active cows only.</div>
               </div>
             </div>
           </div>
