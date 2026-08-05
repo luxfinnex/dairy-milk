@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchActiveCows, fetchRecords, type Cow, type MilkRecord } from "@/lib/dairy";
+import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { FileText, Printer } from "lucide-react";
+import { FileText, Printer, TrendingUp, TrendingDown } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { ProductionTrendChart, movingAverage } from "@/components/production-trend-chart";
+
 
 export const Route = createFileRoute("/_authenticated/monthly-sheet")({
   head: () => ({ meta: [{ title: "Monthly Sheet — Family Dairy" }] }),
@@ -23,23 +26,53 @@ function MonthlySheet() {
   const [month, setMonth] = useState(format(new Date(), "yyyy-MM"));
   const [cows, setCows] = useState<Cow[]>([]);
   const [records, setRecords] = useState<MilkRecord[]>([]);
+  const [prevMonthTotal, setPrevMonthTotal] = useState(0);
 
   const [year, mon] = month.split("-").map(Number);
   const daysInMonth = new Date(year, mon, 0).getDate();
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
   const monthLabel = format(new Date(year, mon - 1, 1), "MMMM yyyy");
 
+  const load = useCallback(async () => {
+    const from = `${month}-01`;
+    const to = `${month}-${String(daysInMonth).padStart(2, "0")}`;
+    const prev = new Date(year, mon - 2, 1);
+    const prevKey = format(prev, "yyyy-MM");
+    const prevDays = new Date(prev.getFullYear(), prev.getMonth() + 1, 0).getDate();
+    const [cs, rs, prs] = await Promise.all([
+      fetchActiveCows(),
+      fetchRecords({ from, to }),
+      fetchRecords({ from: `${prevKey}-01`, to: `${prevKey}-${String(prevDays).padStart(2, "0")}` }),
+    ]);
+    setCows(cs);
+    setRecords(rs);
+    setPrevMonthTotal(
+      prs.reduce(
+        (s, r) => s + Number(r.morning_milk) + Number(r.evening_milk) + Number(r.midday_milk ?? 0),
+        0,
+      ),
+    );
+  }, [month, daysInMonth, year, mon]);
+
   useEffect(() => {
-    (async () => {
-      const from = `${month}-01`;
-      const to = `${month}-${String(daysInMonth).padStart(2, "0")}`;
-      const [cs, rs] = await Promise.all([fetchActiveCows(), fetchRecords({ from, to })]);
-      setCows(cs);
-      setRecords(rs);
-    })();
-  }, [month, daysInMonth]);
+    void load();
+  }, [load]);
+
+  // Live refresh whenever milk records are added, edited, or deleted.
+  useEffect(() => {
+    const channel = supabase
+      .channel("monthly-sheet-milk")
+      .on("postgres_changes", { event: "*", schema: "public", table: "milk_records" }, () => {
+        void load();
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [load]);
 
   // Monthly sheets show only Morning and Evening; midday litres are merged into Evening.
+
   const grid = useMemo(() => {
     const g: Record<string, Record<number, { m: number; e: number }>> = {};
     for (const c of cows) {
@@ -75,6 +108,23 @@ function MonthlySheet() {
   };
   const monthlyGrandTotal = cows.reduce((s, c) => s + cowMonthlyTotal(c.id), 0);
   const generated = format(new Date(), "yyyy-MM-dd HH:mm");
+
+  // ---- Trend chart data (Daily Grand Totals) ----
+  const trendPoints = useMemo(
+    () => days.map((d) => ({ day: d, total: dayTotals(d).total })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [days, grid, cows],
+  );
+  const stats = useMemo(() => {
+    const recorded = trendPoints.filter((p) => p.total > 0);
+    const high = recorded.reduce<{ day: number; total: number } | null>((a, p) => (!a || p.total > a.total ? p : a), null);
+    const low = recorded.reduce<{ day: number; total: number } | null>((a, p) => (!a || p.total < a.total ? p : a), null);
+    const avg = recorded.length ? recorded.reduce((s, p) => s + p.total, 0) / recorded.length : 0;
+    const trendPct = prevMonthTotal > 0 ? ((monthlyGrandTotal - prevMonthTotal) / prevMonthTotal) * 100 : null;
+    return { high, low, avg, trendPct };
+  }, [trendPoints, prevMonthTotal, monthlyGrandTotal]);
+
+
 
   function downloadPDF() {
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -159,7 +209,93 @@ function MonthlySheet() {
       tableWidth: "auto",
     });
 
-    const finalY = (doc as any).lastAutoTable.finalY + 4;
+    // ---- Trend chart page (vector, prints crisply on A4) ----
+    doc.addPage("a4", "landscape");
+    const cw = pageW - 20;
+    const chartX = 12, chartY = 34, chartW = cw, chartH = 100;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.setTextColor(...DARK_GREEN);
+    doc.text(`Milk Production Trend — ${monthLabel}`, chartX, 14);
+
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(0, 0, 0);
+    const trendTxt =
+      stats.trendPct === null ? "n/a" : `${stats.trendPct >= 0 ? "+" : ""}${stats.trendPct.toFixed(1)}% vs previous month`;
+    doc.text(
+      [
+        `Highest: ${stats.high ? `${stats.high.total.toFixed(1)} L (Day ${stats.high.day})` : "-"}    ` +
+          `Lowest: ${stats.low ? `${stats.low.total.toFixed(1)} L (Day ${stats.low.day})` : "-"}`,
+        `Average: ${stats.avg.toFixed(1)} L/day    Monthly Total: ${monthlyGrandTotal.toFixed(1)} L    Trend: ${trendTxt}`,
+      ],
+      chartX,
+      21,
+    );
+
+    const vals = trendPoints.map((p) => p.total);
+    const ma = movingAverage(vals, 7);
+    const yMaxP = Math.ceil(Math.max(1, ...vals) * 1.15);
+    const px = (i: number) => chartX + (vals.length <= 1 ? chartW / 2 : (i * chartW) / (vals.length - 1));
+    const py = (v: number) => chartY + chartH - (v / yMaxP) * chartH;
+
+    // grid + axes
+    doc.setLineWidth(0.15);
+    for (let i = 0; i <= 4; i++) {
+      const v = (yMaxP / 4) * i;
+      doc.setDrawColor(200, 200, 200);
+      doc.line(chartX, py(v), chartX + chartW, py(v));
+      doc.setTextColor(110, 110, 110);
+      doc.setFontSize(6);
+      doc.text(v.toFixed(0), chartX - 2, py(v) + 1, { align: "right" });
+    }
+    trendPoints.forEach((p, i) => {
+      if (i % 2 === 0 || i === trendPoints.length - 1) {
+        doc.text(String(p.day), px(i), chartY + chartH + 5, { align: "center" });
+      }
+    });
+    doc.setTextColor(60, 60, 60);
+    doc.setFontSize(7);
+    doc.text("Litres", chartX - 8, chartY + chartH / 2, { align: "center", angle: 90 });
+    doc.text("Day of month", chartX + chartW / 2, chartY + chartH + 11, { align: "center" });
+
+    // shaded area under the curve
+    doc.setFillColor(...LIGHT_GREEN);
+    vals.forEach((v, i) => {
+      if (i === vals.length - 1) return;
+      const x1 = px(i), x2 = px(i + 1);
+      doc.triangle(x1, py(v), x2, py(vals[i + 1]), x1, chartY + chartH, "F");
+      doc.triangle(x2, py(vals[i + 1]), x2, chartY + chartH, x1, chartY + chartH, "F");
+    });
+
+    // production line, green rising / red falling
+    doc.setLineWidth(0.6);
+    vals.forEach((v, i) => {
+      if (i === vals.length - 1) return;
+      if (vals[i + 1] >= v) doc.setDrawColor(21, 128, 61);
+      else doc.setDrawColor(220, 38, 38);
+      doc.line(px(i), py(v), px(i + 1), py(vals[i + 1]));
+    });
+
+    // 7-day moving average (dashed light green)
+    doc.setDrawColor(134, 239, 172);
+    doc.setLineWidth(0.5);
+    (doc as any).setLineDashPattern?.([1.5, 1.2], 0);
+    for (let i = 0; i < ma.length - 1; i++) {
+      const a = ma[i], b = ma[i + 1];
+      if (a === null || b === null) continue;
+      doc.line(px(i), py(a), px(i + 1), py(b));
+    }
+    (doc as any).setLineDashPattern?.([], 0);
+
+    // markers
+    doc.setDrawColor(20, 83, 45);
+    doc.setFillColor(255, 255, 255);
+    doc.setLineWidth(0.3);
+    vals.forEach((v, i) => doc.circle(px(i), py(v), 0.8, "FD"));
+
+    const finalY = chartY + chartH + 18;
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...DARK_GREEN);
@@ -171,6 +307,7 @@ function MonthlySheet() {
     doc.text("Evening column includes any midday milk recorded. Active cows only.", 8, finalY + 15);
 
     doc.save(`milk-sheet-${month}.pdf`);
+
   }
 
   return (
@@ -271,6 +408,42 @@ function MonthlySheet() {
                 </tbody>
               </table>
             </div>
+
+            {/* Milk Production Trend */}
+            <div className="mt-5 px-1 break-inside-avoid">
+              <div className="font-bold text-sm mb-2" style={{ color: "#14532d" }}>Milk Production Trend — {monthLabel}</div>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3">
+                {[
+                  { label: "Highest", value: stats.high ? `${stats.high.total.toFixed(1)} L` : "—", sub: stats.high ? `Day ${stats.high.day}` : "" },
+                  { label: "Lowest", value: stats.low ? `${stats.low.total.toFixed(1)} L` : "—", sub: stats.low ? `Day ${stats.low.day}` : "" },
+                  { label: "Average", value: `${stats.avg.toFixed(1)} L`, sub: "per recorded day" },
+                  { label: "Monthly Total", value: `${monthlyGrandTotal.toFixed(1)} L`, sub: monthLabel },
+                ].map((s) => (
+                  <div key={s.label} className="rounded-md border px-2 py-1.5" style={{ borderColor: "#bbf7d0", backgroundColor: "#f0fdf4" }}>
+                    <div className="text-[10px] uppercase tracking-wide text-neutral-600">{s.label}</div>
+                    <div className="font-bold text-sm" style={{ color: "#14532d" }}>{s.value}</div>
+                    <div className="text-[9px] text-neutral-500">{s.sub}</div>
+                  </div>
+                ))}
+                <div className="rounded-md border px-2 py-1.5" style={{ borderColor: "#bbf7d0", backgroundColor: "#f0fdf4" }}>
+                  <div className="text-[10px] uppercase tracking-wide text-neutral-600">Trend</div>
+                  <div
+                    className="font-bold text-sm flex items-center gap-1"
+                    style={{ color: stats.trendPct === null ? "#525252" : stats.trendPct >= 0 ? "#15803d" : "#dc2626" }}
+                  >
+                    {stats.trendPct === null ? "—" : (
+                      <>
+                        {stats.trendPct >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                        {`${stats.trendPct >= 0 ? "+" : ""}${stats.trendPct.toFixed(1)}%`}
+                      </>
+                    )}
+                  </div>
+                  <div className="text-[9px] text-neutral-500">vs previous month</div>
+                </div>
+              </div>
+              <ProductionTrendChart points={trendPoints} />
+            </div>
+
 
             <div className="mt-4 px-1">
               <div className="font-bold text-sm mb-1" style={{ color: "#14532d" }}>Summary</div>
