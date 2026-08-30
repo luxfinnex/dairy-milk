@@ -35,50 +35,6 @@ export type Database = {
         }
         Relationships: []
       }
-      cow_events: {
-        Row: {
-          cow_id: string
-          created_at: string
-          created_by: string | null
-          event_date: string
-          event_type: string
-          expected_calving_date: string | null
-          id: string
-          notes: string | null
-          reason: string | null
-        }
-        Insert: {
-          cow_id: string
-          created_at?: string
-          created_by?: string | null
-          event_date?: string
-          event_type: string
-          expected_calving_date?: string | null
-          id?: string
-          notes?: string | null
-          reason?: string | null
-        }
-        Update: {
-          cow_id?: string
-          created_at?: string
-          created_by?: string | null
-          event_date?: string
-          event_type?: string
-          expected_calving_date?: string | null
-          id?: string
-          notes?: string | null
-          reason?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "cow_events_cow_id_fkey"
-            columns: ["cow_id"]
-            isOneToOne: false
-            referencedRelation: "cows"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       cows: {
         Row: {
           archive_notes: string | null
@@ -87,11 +43,8 @@ export type Database = {
           buyer_name: string | null
           cause: string | null
           created_at: string
-          expected_calving_date: string | null
           id: string
-          last_calving_date: string | null
           name: string
-          restored_at: string | null
           sale_price: number | null
           status: string
         }
@@ -102,11 +55,8 @@ export type Database = {
           buyer_name?: string | null
           cause?: string | null
           created_at?: string
-          expected_calving_date?: string | null
           id?: string
-          last_calving_date?: string | null
           name: string
-          restored_at?: string | null
           sale_price?: number | null
           status?: string
         }
@@ -117,11 +67,8 @@ export type Database = {
           buyer_name?: string | null
           cause?: string | null
           created_at?: string
-          expected_calving_date?: string | null
           id?: string
-          last_calving_date?: string | null
           name?: string
-          restored_at?: string | null
           sale_price?: number | null
           status?: string
         }

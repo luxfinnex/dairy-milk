@@ -10,37 +10,7 @@ export type Cow = {
   buyer_name?: string | null;
   cause?: string | null;
   archive_notes?: string | null;
-  expected_calving_date?: string | null;
-  last_calving_date?: string | null;
-  restored_at?: string | null;
 };
-
-export type ArchiveReason = "sold" | "died" | "pregnant" | "other";
-
-export type CowEvent = {
-  id: string;
-  cow_id: string;
-  event_type: string;
-  event_date: string;
-  reason: string | null;
-  notes: string | null;
-  expected_calving_date: string | null;
-  created_at: string;
-};
-
-export const ARCHIVE_REASON_LABEL: Record<string, string> = {
-  sold: "Sold",
-  died: "Deceased",
-  pregnant: "Pregnant / In-calf",
-  other: "Other",
-};
-
-/** Human status badge for a cow row. */
-export function cowStatusLabel(c: Cow): string {
-  if (c.status === "active") return c.restored_at ? "Active (restored)" : "Active";
-  if (c.archive_reason === "pregnant") return "Archived - In-calf";
-  return `Archived - ${ARCHIVE_REASON_LABEL[c.archive_reason ?? ""] ?? "archived"}`;
-}
 export type MilkRecord = {
   id: string;
   cow_id: string;
@@ -75,35 +45,13 @@ export async function fetchArchivedCows(): Promise<Cow[]> {
 }
 
 export type ArchiveInput = {
-  archive_reason: ArchiveReason;
+  archive_reason: "sold" | "died";
   archived_at: string;
   sale_price?: number | null;
   buyer_name?: string | null;
   cause?: string | null;
   archive_notes?: string | null;
-  expected_calving_date?: string | null;
 };
-
-export async function logCowEvent(cowId: string, e: { event_type: string; event_date: string; reason?: string | null; notes?: string | null; expected_calving_date?: string | null }) {
-  const { data: auth } = await supabase.auth.getUser();
-  await supabase.from("cow_events").insert({
-    cow_id: cowId,
-    event_type: e.event_type,
-    event_date: e.event_date,
-    reason: e.reason ?? null,
-    notes: e.notes ?? null,
-    expected_calving_date: e.expected_calving_date ?? null,
-    created_by: auth.user?.id ?? null,
-  } as never);
-}
-
-export async function fetchCowEvents(cowIds?: string[]): Promise<CowEvent[]> {
-  let q = supabase.from("cow_events").select("*").order("event_date", { ascending: true });
-  if (cowIds?.length) q = q.in("cow_id", cowIds);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data ?? []) as CowEvent[];
-}
 
 export async function archiveCow(cowId: string, input: ArchiveInput) {
   const { error } = await supabase
@@ -111,38 +59,14 @@ export async function archiveCow(cowId: string, input: ArchiveInput) {
     .update({ status: "archived", ...input } as never)
     .eq("id", cowId);
   if (error) throw error;
-  await logCowEvent(cowId, {
-    event_type: input.archive_reason === "pregnant" ? "pregnant" : "archived",
-    event_date: input.archived_at,
-    reason: input.archive_reason,
-    notes: input.archive_notes ?? null,
-    expected_calving_date: input.expected_calving_date ?? null,
-  });
 }
 
-export async function restoreCow(cowId: string, opts?: { calving_date?: string | null; notes?: string | null; wasPregnant?: boolean }) {
-  const today = new Date().toISOString().slice(0, 10);
-  const restoredAt = opts?.calving_date || today;
+export async function restoreCow(cowId: string) {
   const { error } = await supabase
     .from("cows")
-    .update({
-      status: "active",
-      archive_reason: null,
-      archived_at: null,
-      sale_price: null,
-      buyer_name: null,
-      cause: null,
-      archive_notes: null,
-      expected_calving_date: null,
-      restored_at: restoredAt,
-      ...(opts?.wasPregnant && opts?.calving_date ? { last_calving_date: opts.calving_date } : {}),
-    } as never)
+    .update({ status: "active", archive_reason: null, archived_at: null, sale_price: null, buyer_name: null, cause: null, archive_notes: null } as never)
     .eq("id", cowId);
   if (error) throw error;
-  if (opts?.wasPregnant && opts?.calving_date) {
-    await logCowEvent(cowId, { event_type: "calved", event_date: opts.calving_date, notes: opts.notes ?? null });
-  }
-  await logCowEvent(cowId, { event_type: "restored", event_date: restoredAt, notes: opts?.notes ?? null });
 }
 
 /** Lifetime litres per cow id (all records, archived cows included). */
