@@ -106,7 +106,8 @@ export function buildFarmPdf(data: ReportData, kind: "monthly" | "weekly"): Uint
   doc.setLineWidth(0.6);
   vals.forEach((v, i) => {
     if (i === vals.length - 1) return;
-    doc.setDrawColor(...(vals[i + 1] >= v ? GREEN : RED));
+    const seg: readonly [number, number, number] = vals[i + 1] >= v ? GREEN : RED;
+    doc.setDrawColor(seg[0], seg[1], seg[2]);
     doc.line(px(i), py(v), px(i + 1), py(vals[i + 1]));
   });
   doc.setDrawColor(...DARK);

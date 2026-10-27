@@ -94,7 +94,7 @@ export async function fetchFarmData(supabase: SupabaseClient, period: Period) {
   const cowNames = new Map(cows.map((c: any) => [c.id, c.name]));
 
   // daily totals
-  const daily: { date: string; morning: number; midday: number; evening: number; total: number }[] = [];
+  const daily: { date: string; morning: number; midday: number; evening: number; total: number; recorded: boolean }[] = [];
   const cursor = new Date(period.start + "T00:00:00Z");
   const byDate = new Map<string, { morning: number; midday: number; evening: number; total: number }>();
   for (const r of milkRows) {
