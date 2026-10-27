@@ -37,6 +37,7 @@ import { Route as AuthenticatedAdminCowsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin/activity'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as ApiPublicHooksGenerateReportsRouteImport } from './routes/api/public/hooks/generate-reports'
 
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
@@ -186,6 +187,12 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksGenerateReportsRoute =
+  ApiPublicHooksGenerateReportsRouteImport.update({
+    id: '/api/public/hooks/generate-reports',
+    path: '/api/public/hooks/generate-reports',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/api/public/hooks/generate-reports': typeof ApiPublicHooksGenerateReportsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -244,6 +252,7 @@ export interface FileRoutesByTo {
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/api/public/hooks/generate-reports': typeof ApiPublicHooksGenerateReportsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -275,6 +284,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/cows': typeof AuthenticatedAdminCowsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/api/public/hooks/generate-reports': typeof ApiPublicHooksGenerateReportsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -306,6 +316,7 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/cows'
     | '/admin/users'
+    | '/api/public/hooks/generate-reports'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -335,6 +346,7 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/cows'
     | '/admin/users'
+    | '/api/public/hooks/generate-reports'
   id:
     | '__root__'
     | '/'
@@ -365,6 +377,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/cows'
     | '/_authenticated/admin/users'
+    | '/api/public/hooks/generate-reports'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -378,6 +391,7 @@ export interface RootRouteChildren {
   ApiAiChatRoute: typeof ApiAiChatRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
+  ApiPublicHooksGenerateReportsRoute: typeof ApiPublicHooksGenerateReportsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -578,6 +592,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/generate-reports': {
+      id: '/api/public/hooks/generate-reports'
+      path: '/api/public/hooks/generate-reports'
+      fullPath: '/api/public/hooks/generate-reports'
+      preLoaderRoute: typeof ApiPublicHooksGenerateReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -648,6 +669,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiChatRoute: ApiAiChatRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
+  ApiPublicHooksGenerateReportsRoute: ApiPublicHooksGenerateReportsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
