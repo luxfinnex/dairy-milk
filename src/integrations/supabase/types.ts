@@ -16,18 +16,24 @@ export type Database = {
     Tables: {
       app_settings: {
         Row: {
+          farm_location: string
+          farm_name: string
           id: boolean
           milk_price_per_litre: number
           updated_at: string
           updated_by: string | null
         }
         Insert: {
+          farm_location?: string
+          farm_name?: string
           id?: boolean
           milk_price_per_litre?: number
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
+          farm_location?: string
+          farm_name?: string
           id?: boolean
           milk_price_per_litre?: number
           updated_at?: string
@@ -268,6 +274,60 @@ export type Database = {
           last_login_at?: string | null
           last_seen_at?: string | null
           phone_number?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      report_deliveries: {
+        Row: {
+          attempt: number
+          channel: string
+          created_at: string
+          generated_at: string | null
+          id: string
+          last_error: string | null
+          pdf_path: string | null
+          period_end: string
+          period_start: string
+          provider_message_id: string | null
+          recipient: string
+          report_type: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempt?: number
+          channel: string
+          created_at?: string
+          generated_at?: string | null
+          id?: string
+          last_error?: string | null
+          pdf_path?: string | null
+          period_end: string
+          period_start: string
+          provider_message_id?: string | null
+          recipient: string
+          report_type: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempt?: number
+          channel?: string
+          created_at?: string
+          generated_at?: string | null
+          id?: string
+          last_error?: string | null
+          pdf_path?: string | null
+          period_end?: string
+          period_start?: string
+          provider_message_id?: string | null
+          recipient?: string
+          report_type?: string
+          sent_at?: string | null
           status?: string
           updated_at?: string
         }
