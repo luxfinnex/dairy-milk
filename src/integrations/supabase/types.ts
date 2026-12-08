@@ -23,6 +23,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           farm_location?: string
           farm_name?: string
@@ -53,6 +54,7 @@ export type Database = {
           notes: string | null
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           cow_id: string
           created_at?: string
@@ -101,6 +103,7 @@ export type Database = {
           sale_price: number | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           archive_notes?: string | null
           archive_reason?: string | null
@@ -142,6 +145,7 @@ export type Database = {
           phone: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -169,6 +173,7 @@ export type Database = {
           litres: number
           notes: string | null
         }
+        ComputedFields: never
         Insert: {
           consumption_date?: string
           created_at?: string
@@ -199,6 +204,7 @@ export type Database = {
           record_date: string
           total_milk: number | null
         }
+        ComputedFields: never
         Insert: {
           cow_id: string
           created_at?: string
@@ -208,7 +214,7 @@ export type Database = {
           midday_milk?: number
           morning_milk?: number
           record_date: string
-          total_milk?: number | null
+          total_milk?: never
         }
         Update: {
           cow_id?: string
@@ -219,7 +225,7 @@ export type Database = {
           midday_milk?: number
           morning_milk?: number
           record_date?: string
-          total_milk?: number | null
+          total_milk?: never
         }
         Relationships: [
           {
@@ -247,6 +253,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           browser?: string | null
           created_at?: string
@@ -297,6 +304,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempt?: number
           channel: string
@@ -345,6 +353,7 @@ export type Database = {
           sale_date: string
           total_amount: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -354,7 +363,7 @@ export type Database = {
           notes?: string | null
           price_per_litre: number
           sale_date?: string
-          total_amount?: number | null
+          total_amount?: never
         }
         Update: {
           created_at?: string
@@ -365,7 +374,7 @@ export type Database = {
           notes?: string | null
           price_per_litre?: number
           sale_date?: string
-          total_amount?: number | null
+          total_amount?: never
         }
         Relationships: [
           {
@@ -383,6 +392,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -402,6 +412,7 @@ export type Database = {
           full_name: string | null
           id: string | null
         }
+        ComputedFields: never
         Insert: {
           full_name?: string | null
           id?: string | null
@@ -428,7 +439,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_active_user: { Args: never; Returns: boolean }
+      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "member"
