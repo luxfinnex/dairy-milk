@@ -1,0 +1,1 @@
+- Keep report-delivery records and generated report files accessible only through the trusted server process to protect recipient details and report PDFs.

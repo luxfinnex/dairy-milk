@@ -15,6 +15,20 @@
       "when": 1793126592153,
       "tag": "0001_reports_bucket_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796753064304,
+      "tag": "0002_restrict_reports_bucket_client_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796753078042,
+      "tag": "0003_restrict_report_delivery_records",
+      "breakpoints": true
     }
   ]
 }
