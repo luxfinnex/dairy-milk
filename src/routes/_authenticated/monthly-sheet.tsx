@@ -6,10 +6,18 @@ import { Input } from "@/components/ui/input";
 import { fetchActiveCows, fetchRecords, type Cow, type MilkRecord } from "@/lib/dairy";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { FileText, Printer, TrendingUp, TrendingDown } from "lucide-react";
+import { FileSpreadsheet, FileText, Printer, TrendingUp, TrendingDown } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import * as XLSX from "xlsx";
 import { ProductionTrendChart, movingAverage } from "@/components/production-trend-chart";
+import {
+  buildMonthlyMilkGrid,
+  dailySessionTotals,
+  monthlyProductionForCow,
+  monthlyProductionForCows,
+  sumMilkSessions,
+} from "@/lib/monthly-milk";
 
 
 export const Route = createFileRoute("/_authenticated/monthly-sheet")({
@@ -71,42 +79,19 @@ function MonthlySheet() {
     };
   }, [load]);
 
-  // Monthly sheets show only Morning and Evening; midday litres are merged into Evening.
-
   const grid = useMemo(() => {
-    const g: Record<string, Record<number, { m: number; e: number }>> = {};
-    for (const c of cows) {
-      g[c.id] = {};
-      for (const d of days) g[c.id][d] = { m: 0, e: 0 };
-    }
-    for (const r of records) {
-      const d = Number(r.record_date.slice(-2));
-      if (!g[r.cow_id]) continue;
-      g[r.cow_id][d].m += Number(r.morning_milk);
-      g[r.cow_id][d].e += Number(r.evening_milk) + Number(r.midday_milk ?? 0);
-    }
-    return g;
+    return buildMonthlyMilkGrid(cows.map((cow) => cow.id), days, records);
   }, [cows, records, days]);
 
   const fmt = (n: number) => (n > 0 ? n.toFixed(1) : "");
 
-  const cowMonthlyTotal = (cowId: string) => {
-    let t = 0;
-    for (const d of days) {
-      const v = grid[cowId]?.[d];
-      if (v) t += v.m + v.e;
-    }
-    return t;
+  const cowIds = cows.map((cow) => cow.id);
+  const cowMonthlyTotal = (cowId: string) => monthlyProductionForCow(grid.get(cowId), days);
+  const dayTotals = (day: number) => {
+    const sessions = dailySessionTotals(grid, cowIds, day);
+    return { ...sessions, total: sumMilkSessions(sessions) };
   };
-  const dayTotals = (d: number) => {
-    let m = 0, e = 0;
-    for (const c of cows) {
-      m += grid[c.id]?.[d]?.m ?? 0;
-      e += grid[c.id]?.[d]?.e ?? 0;
-    }
-    return { m, e, total: m + e };
-  };
-  const monthlyGrandTotal = cows.reduce((s, c) => s + cowMonthlyTotal(c.id), 0);
+  const monthlyGrandTotal = monthlyProductionForCows(grid, cowIds, days);
   const generated = format(new Date(), "yyyy-MM-dd HH:mm");
 
   // ---- Trend chart data (Daily Grand Totals) ----
@@ -126,87 +111,130 @@ function MonthlySheet() {
 
 
 
+  function downloadExcel() {
+    const lastColumn = 1 + days.length * 3;
+    const rows: (string | number)[][] = [
+      [FARM_NAME],
+      [`Monthly Milk Production Sheet — ${monthLabel}`],
+      ["Cow", ...days.flatMap((day) => [`Day ${day}`, "", ""]), "Monthly Total"],
+      ["", ...days.flatMap(() => ["M", "MD", "E"]), ""],
+      ...cows.map((cow) => [
+        cow.name,
+        ...days.flatMap((day) => {
+          const sessions = grid.get(cow.id)?.get(day);
+          return [sessions?.morning ? Number(sessions.morning.toFixed(1)) : "", sessions?.midday ? Number(sessions.midday.toFixed(1)) : "", sessions?.evening ? Number(sessions.evening.toFixed(1)) : ""];
+        }),
+        Number(cowMonthlyTotal(cow.id).toFixed(1)),
+      ]),
+      ["SESSION TOTALS", ...days.flatMap((day) => {
+        const totals = dayTotals(day);
+        return [fmt(totals.morning), fmt(totals.midday), fmt(totals.evening)];
+      }), Number(monthlyGrandTotal.toFixed(1))],
+      ["DAILY GRAND TOTAL", ...days.flatMap((day) => [dayTotals(day).total ? Number(dayTotals(day).total.toFixed(1)) : "", "", ""]), Number(monthlyGrandTotal.toFixed(1))],
+    ];
+    const worksheet = XLSX.utils.aoa_to_sheet(rows);
+    const merges: Array<{ s: { r: number; c: number }; e: { r: number; c: number } }> = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: lastColumn } },
+      { s: { r: 2, c: 0 }, e: { r: 3, c: 0 } },
+      { s: { r: 2, c: lastColumn }, e: { r: 3, c: lastColumn } },
+      ...days.map((_, index) => ({
+        s: { r: 2, c: 1 + index * 3 },
+        e: { r: 2, c: 3 + index * 3 },
+      })),
+      ...days.map((_, index) => ({
+        s: { r: rows.length - 1, c: 1 + index * 3 },
+        e: { r: rows.length - 1, c: 3 + index * 3 },
+      })),
+    ];
+    worksheet["!merges"] = merges;
+    worksheet["!cols"] = [
+      { wch: 22 },
+      ...days.flatMap(() => [{ wch: 8 }, { wch: 8 }, { wch: 8 }]),
+      { wch: 14 },
+    ];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Monthly Milk Sheet");
+    XLSX.writeFile(workbook, `milk-sheet-${month}.xlsx`);
+  }
+
   function downloadPDF() {
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const pageW = doc.internal.pageSize.getWidth();
+    const midpoint = Math.ceil(days.length / 2);
+    const daySections = [days.slice(0, midpoint), days.slice(midpoint)].filter((section) => section.length > 0);
 
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    doc.setTextColor(...DARK_GREEN);
-    doc.text(FARM_NAME, pageW / 2, 9, { align: "center" });
-    doc.setFontSize(11);
-    doc.setTextColor(0, 0, 0);
-    doc.text("Monthly Milk Production Sheet", pageW / 2, 14, { align: "center" });
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.text(`Month: ${monthLabel}`, 8, 20);
-    doc.text(`Generated: ${generated}`, pageW - 8, 20, { align: "right" });
+    const drawSheetPage = (pageDays: number[], continued: boolean) => {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(...DARK_GREEN);
+      doc.text(FARM_NAME, pageW / 2, 9, { align: "center" });
+      doc.setFontSize(11);
+      doc.setTextColor(0, 0, 0);
+      doc.text(`Monthly Milk Production Sheet${continued ? " — Continued" : ""}`, pageW / 2, 14, { align: "center" });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text(`Month: ${monthLabel} · Days ${pageDays[0]}–${pageDays[pageDays.length - 1]}`, 8, 20);
+      doc.text(`Generated: ${generated}`, pageW - 8, 20, { align: "right" });
 
-    const head1: any[] = [{ content: "Cow", rowSpan: 2, styles: { valign: "middle", halign: "left" } }];
-    days.forEach((d) =>
-      head1.push({ content: `Day ${d}`, colSpan: 2, styles: { halign: "center" } }),
-    );
-    head1.push({ content: "Monthly\nTotal", rowSpan: 2, styles: { valign: "middle", fillColor: DARK_GREEN, textColor: 255 } });
+      const head1: any[] = [{ content: "Cow", rowSpan: 2, styles: { valign: "middle", halign: "left" } }];
+      pageDays.forEach((day) => head1.push({ content: `Day ${day}`, colSpan: 3, styles: { halign: "center" } }));
+      head1.push({ content: "Monthly\nTotal", rowSpan: 2, styles: { valign: "middle", fillColor: DARK_GREEN, textColor: 255 } });
 
-    const head2: any[] = [];
-    days.forEach(() => {
-      head2.push({ content: "M", styles: { textColor: GREEN, fontStyle: "bold" } });
-      head2.push({ content: "E", styles: { textColor: [0, 0, 0], fontStyle: "bold" } });
-    });
+      const head2: any[] = [];
+      pageDays.forEach(() => {
+        head2.push({ content: "M", styles: { textColor: GREEN, fontStyle: "bold" } });
+        head2.push({ content: "MD", styles: { textColor: [20, 83, 45], fontStyle: "bold" } });
+        head2.push({ content: "E", styles: { textColor: [0, 0, 0], fontStyle: "bold" } });
+      });
 
-    const body: any[] = cows.map((c) => {
-      const row: any[] = [{ content: c.name, styles: { fontStyle: "bold", halign: "left" } }];
-      for (const d of days) {
-        const v = grid[c.id]?.[d] ?? { m: 0, e: 0 };
-        row.push({ content: fmt(v.m), styles: { textColor: GREEN } });
-        row.push({ content: fmt(v.e), styles: { textColor: [0, 0, 0] } });
+      const body: any[] = cows.map((cow) => {
+        const row: any[] = [{ content: cow.name, styles: { fontStyle: "bold", halign: "left" } }];
+        for (const day of pageDays) {
+          const sessions = grid.get(cow.id)?.get(day) ?? { morning: 0, midday: 0, evening: 0 };
+          row.push({ content: fmt(sessions.morning), styles: { textColor: GREEN } });
+          row.push({ content: fmt(sessions.midday), styles: { textColor: DARK_GREEN } });
+          row.push({ content: fmt(sessions.evening), styles: { textColor: [0, 0, 0] } });
+        }
+        row.push({ content: cowMonthlyTotal(cow.id).toFixed(1), styles: { fillColor: DARK_GREEN, textColor: 255, fontStyle: "bold" } });
+        return row;
+      });
+
+      const sessionRow: any[] = [{ content: "SESSION TOTALS", styles: { fontStyle: "bold", halign: "left", fillColor: LIGHT_GREEN } }];
+      for (const day of pageDays) {
+        const totals = dayTotals(day);
+        sessionRow.push({ content: fmt(totals.morning), styles: { textColor: GREEN, fontStyle: "bold", fillColor: LIGHT_GREEN } });
+        sessionRow.push({ content: fmt(totals.midday), styles: { textColor: DARK_GREEN, fontStyle: "bold", fillColor: LIGHT_GREEN } });
+        sessionRow.push({ content: fmt(totals.evening), styles: { textColor: [0, 0, 0], fontStyle: "bold", fillColor: LIGHT_GREEN } });
       }
-      row.push({
-        content: cowMonthlyTotal(c.id).toFixed(1),
-        styles: { fillColor: DARK_GREEN, textColor: 255, fontStyle: "bold" },
+      sessionRow.push({ content: monthlyGrandTotal.toFixed(1), styles: { fillColor: DARK_GREEN, textColor: 255, fontStyle: "bold" } });
+      body.push(sessionRow);
+
+      const grandRow: any[] = [{ content: "DAILY GRAND TOTAL", styles: { fontStyle: "bold", halign: "left", fillColor: LIGHT_GREEN } }];
+      for (const day of pageDays) {
+        const totals = dayTotals(day);
+        grandRow.push({
+          content: totals.total > 0 ? totals.total.toFixed(1) : "",
+          colSpan: 3,
+          styles: { fontStyle: "bold", fillColor: LIGHT_GREEN, halign: "center" },
+        });
+      }
+      grandRow.push({ content: monthlyGrandTotal.toFixed(1), styles: { fillColor: DARK_GREEN, textColor: 255, fontStyle: "bold" } });
+      body.push(grandRow);
+
+      autoTable(doc, {
+        head: [head1, head2], body, startY: 23, theme: "grid",
+        styles: { fontSize: 6, cellPadding: 0.45, lineColor: [0, 0, 0], lineWidth: 0.1, halign: "center", valign: "middle" },
+        headStyles: { fillColor: [240, 253, 244], textColor: [20, 83, 45], fontSize: 6, halign: "center", lineColor: [0, 0, 0], lineWidth: 0.1 },
+        alternateRowStyles: { fillColor: [249, 250, 251] },
+        margin: { left: 6, right: 6 },
+        tableWidth: "auto",
       });
-      return row;
-    });
+    };
 
-    // SESSION TOTALS row (M & E per day)
-    const totalRow: any[] = [{ content: "SESSION TOTALS", styles: { fontStyle: "bold", halign: "left", fillColor: LIGHT_GREEN } }];
-    for (const d of days) {
-      const t = dayTotals(d);
-      totalRow.push({ content: fmt(t.m), styles: { textColor: GREEN, fontStyle: "bold", fillColor: LIGHT_GREEN } });
-      totalRow.push({ content: fmt(t.e), styles: { textColor: [0, 0, 0], fontStyle: "bold", fillColor: LIGHT_GREEN } });
-    }
-    totalRow.push({
-      content: monthlyGrandTotal.toFixed(1),
-      styles: { fillColor: DARK_GREEN, textColor: 255, fontStyle: "bold" },
-    });
-    body.push(totalRow);
-
-    // DAILY GRAND TOTALS row (single value spanning both M & E columns per day)
-    const grandRow: any[] = [{ content: "DAILY GRAND TOTAL", styles: { fontStyle: "bold", halign: "left", fillColor: LIGHT_GREEN } }];
-    for (const d of days) {
-      const t = dayTotals(d);
-      grandRow.push({
-        content: t.total > 0 ? t.total.toFixed(1) : "",
-        colSpan: 2,
-        styles: { fontStyle: "bold", fillColor: LIGHT_GREEN, halign: "center" },
-      });
-    }
-    grandRow.push({
-      content: monthlyGrandTotal.toFixed(1),
-      styles: { fillColor: DARK_GREEN, textColor: 255, fontStyle: "bold" },
-    });
-    body.push(grandRow);
-
-    autoTable(doc, {
-      head: [head1, head2],
-      body,
-      startY: 23,
-      theme: "grid",
-      styles: { fontSize: 5, cellPadding: 0.4, lineColor: [0, 0, 0], lineWidth: 0.1, halign: "center", valign: "middle" },
-      headStyles: { fillColor: [240, 253, 244], textColor: [20, 83, 45], fontSize: 5, halign: "center", lineColor: [0, 0, 0], lineWidth: 0.1 },
-      alternateRowStyles: { fillColor: [249, 250, 251] },
-      margin: { left: 4, right: 4 },
-      tableWidth: "auto",
+    daySections.forEach((section, index) => {
+      if (index > 0) doc.addPage("a4", "landscape");
+      drawSheetPage(section, index > 0);
     });
 
     // ---- Trend chart page (vector, prints crisply on A4) ----
@@ -304,7 +332,7 @@ function MonthlySheet() {
     doc.setTextColor(0, 0, 0);
     doc.text(`Total Cows: ${cows.length}`, 8, finalY + 5);
     doc.text(`Monthly Grand Total: ${monthlyGrandTotal.toFixed(1)} L`, 8, finalY + 10);
-    doc.text("Evening column includes any midday milk recorded. Active cows only.", 8, finalY + 15);
+    doc.text("Morning, Midday, and Evening are shown separately. Active cows only.", 8, finalY + 15);
 
     doc.save(`milk-sheet-${month}.pdf`);
 
