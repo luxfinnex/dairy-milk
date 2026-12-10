@@ -378,13 +378,14 @@ function MonthlySheet() {
                 <thead>
                   <tr>
                     <th rowSpan={2} className="text-left!" style={{ position: "sticky", left: 0, top: 0, zIndex: 40, backgroundColor: "#f0fdf4", boxShadow: "2px 0 4px -2px rgba(0,0,0,0.3)" }}>Cow</th>
-                    {days.map((d) => (<th key={d} colSpan={2} style={{ position: "sticky", top: 0, zIndex: 20, backgroundColor: "#f0fdf4" }}>Day {d}</th>))}
+                    {days.map((d) => (<th key={d} colSpan={3} style={{ position: "sticky", top: 0, zIndex: 20, backgroundColor: "#f0fdf4" }}>Day {d}</th>))}
                     <th rowSpan={2} style={{ position: "sticky", top: 0, zIndex: 20, backgroundColor: "#14532d", color: "white" }}>Monthly<br />Total</th>
                   </tr>
                   <tr>
                     {days.map((d) => (
                       <Fragment key={d}>
                         <th style={{ position: "sticky", top: 22, zIndex: 20, backgroundColor: "#f0fdf4", color: "#15803d" }}>M</th>
+                        <th style={{ position: "sticky", top: 22, zIndex: 20, backgroundColor: "#f0fdf4", color: "#14532d" }}>MD</th>
                         <th style={{ position: "sticky", top: 22, zIndex: 20, backgroundColor: "#f0fdf4", color: "#000" }}>E</th>
                       </Fragment>
                     ))}
@@ -398,11 +399,12 @@ function MonthlySheet() {
                       <tr key={c.id} style={{ backgroundColor: rowBg }}>
                         <td className="text-left font-semibold" style={{ position: "sticky", left: 0, zIndex: 10, backgroundColor: rowBg, boxShadow: "2px 0 4px -2px rgba(0,0,0,0.3)" }}>{c.name}</td>
                         {days.map((d) => {
-                          const v = grid[c.id]?.[d] ?? { m: 0, e: 0 };
+                          const v = grid.get(c.id)?.get(d) ?? { morning: 0, midday: 0, evening: 0 };
                           return (
                             <Fragment key={d}>
-                              <td style={{ color: "#15803d" }}>{fmt(v.m)}</td>
-                              <td style={{ color: "#000" }}>{fmt(v.e)}</td>
+                              <td style={{ color: "#15803d" }}>{fmt(v.morning)}</td>
+                              <td style={{ color: "#14532d" }}>{fmt(v.midday)}</td>
+                              <td style={{ color: "#000" }}>{fmt(v.evening)}</td>
                             </Fragment>
                           );
                         })}
@@ -416,8 +418,9 @@ function MonthlySheet() {
                       const t = dayTotals(d);
                       return (
                         <Fragment key={d}>
-                          <td style={{ color: "#15803d", backgroundColor: "#dcfce7" }}>{fmt(t.m)}</td>
-                          <td style={{ color: "#000", backgroundColor: "#dcfce7" }}>{fmt(t.e)}</td>
+                          <td style={{ color: "#15803d", backgroundColor: "#dcfce7" }}>{fmt(t.morning)}</td>
+                          <td style={{ color: "#14532d", backgroundColor: "#dcfce7" }}>{fmt(t.midday)}</td>
+                          <td style={{ color: "#000", backgroundColor: "#dcfce7" }}>{fmt(t.evening)}</td>
                         </Fragment>
                       );
                     })}
@@ -478,7 +481,7 @@ function MonthlySheet() {
               <div className="text-xs grid grid-cols-2 gap-2 max-w-md">
                 <div><strong>Total Cows:</strong> {cows.length}</div>
                 <div><strong>Monthly Grand Total:</strong> {monthlyGrandTotal.toFixed(1)} L</div>
-                <div className="col-span-2 text-[10px] text-neutral-600">Evening column includes any midday milk recorded. Active cows only.</div>
+                <div className="col-span-2 text-[10px] text-neutral-600">Morning, Midday, and Evening are shown separately. Active cows only.</div>
               </div>
             </div>
           </div>
