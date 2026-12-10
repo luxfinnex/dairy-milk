@@ -29,6 +29,13 @@
       "when": 1796753078042,
       "tag": "0003_restrict_report_delivery_records",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796885583300,
+      "tag": "0004_restrict_shared_reads_to_farm_roles",
+      "breakpoints": true
     }
   ]
 }

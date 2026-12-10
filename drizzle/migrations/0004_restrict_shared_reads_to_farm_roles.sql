@@ -1,0 +1,7 @@
+ALTER POLICY "family viewable by authenticated" ON public.family_consumption USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'member'::public.app_role));
+ALTER POLICY "sales viewable by authenticated" ON public.sales USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'member'::public.app_role));
+ALTER POLICY "cow events viewable by authenticated" ON public.cow_events USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'member'::public.app_role));
+ALTER POLICY "customers viewable by authenticated" ON public.customers USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'member'::public.app_role));
+ALTER POLICY "Milk: viewable by authenticated" ON public.milk_records USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'member'::public.app_role));
+ALTER POLICY "Cows: viewable by authenticated" ON public.cows USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'member'::public.app_role));
+ALTER POLICY "settings viewable by authenticated" ON public.app_settings USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'member'::public.app_role));
